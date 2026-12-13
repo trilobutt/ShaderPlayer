@@ -95,9 +95,10 @@ float mapDE(float3 pos, float pw, int maxIter) {
 }
 
 // Tetrahedron normal: four DE evaluations rather than the six a central difference
-// would need, for the same accuracy at this epsilon.
-float3 calcNormal(float3 pos, float pw, int maxIter) {
-    float2 e = float2(1.0, -1.0) * 0.0008;
+// would need, for the same accuracy. h is the pixel footprint at the hit, so a large
+// render resolves finer relief and a small one does not alias it.
+float3 calcNormal(float3 pos, float pw, int maxIter, float h) {
+    float2 e = float2(1.0, -1.0) * h;
     return normalize(e.xyy * mapDE(pos + e.xyy, pw, maxIter) +
                      e.yyx * mapDE(pos + e.yyx, pw, maxIter) +
                      e.yxy * mapDE(pos + e.yxy, pw, maxIter) +
@@ -171,6 +172,8 @@ float4 main(PS_INPUT input) : SV_TARGET {
 
     float2 screenUV = (input.uv - 0.5) * float2(resolution.x / resolution.y, 1.0);
     float3 rayDir   = normalize(screenUV.x * rt + screenUV.y * upV + fw * 1.4);
+    // World width of one pixel at unit distance, from the 1.4 focal length above
+    float  pixelAngle = 1.0 / (1.4 * resolution.y);
 
     float  tRay     = 0.0;
     float  trap     = 1e10;
@@ -191,6 +194,8 @@ float4 main(PS_INPUT input) : SV_TARGET {
         glowAcc  += dep;
         glowTrap += dep * trapVal;
 
+        // Fixed, not pixel-scaled: the glow counts march steps, so a looser threshold
+        // on a small render dims the whole bulb
         if (distEst < 0.0003) { hitBulb = true; break; }
         if (tRay > 8.0) break;
 
@@ -203,7 +208,7 @@ float4 main(PS_INPUT input) : SV_TARGET {
 
     if (hitBulb) {
         float3 hitPos = camPos + tRay * rayDir;
-        float3 nrm    = calcNormal(hitPos, bulbPow, deIterVal);
+        float3 nrm    = calcNormal(hitPos, bulbPow, deIterVal, max(pixelAngle * tRay, 0.0002));
 
         // Key light fixed in world space so the orbiting camera reveals form.
         float3 lightDir = normalize(float3(0.55, 0.75, -0.35));
