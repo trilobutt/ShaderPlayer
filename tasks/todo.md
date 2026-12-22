@@ -1,36 +1,33 @@
-# House look, shader pass, and new shaders
+# Shader pass and new shaders
 
-**Request, in the user's words:** "Rework the UI of shader player to fit the latest aesthetic
-skill. Update the shaders to fit the latest hlsl and cpp and engine skills, and come up with
-any new creative ones you can come up with." Then: "When done, push to master."
+**Request, in the user's words:** "Update the shaders to fit the latest hlsl and cpp and engine
+skills, and come up with any new creative ones you can come up with." Narrowed to: "No need to
+fix the UI, I just want the shaders themselves to be levelled up and any new creative ones to be
+developed (with inspo from my marc- skills)." And: "When done, push to master."
 
-**Goal:** the app carries the current `coding-standards:aesthetic` look, every shipped shader
-meets the current `hlsl` and `engine` rules and looks like what its name says, and the library
-gains a new set.
+**Goal:** every shipped shader meets the current `hlsl` and `engine` rules and looks like what
+its name says, and the library gains a new set drawn from the user's taste skills.
 
-**done-when:** `python tools/validate_shaders.py` reports every shader clean with no warnings;
-the app launches and each dock, dialog, and menu has been looked at with a shader active and
-with none; every text and ground pair measures 7:1 (4.5:1 at 24 px and up).
+**done-when:** `python tools/validate_shaders.py` reports every shader clean with no warnings, a
+frame of each has been rendered through `shaderfx` and looked at, and the site builds.
 
 base: 0b78eed
 
 ## Decisions
 
-- **Hues: the project's own palette stays** (the skill says to reuse one that exists, and the
-  site shares it). Values move only where a pairing misses 7:1.
-- **The active shader's category owns a hue** (audio, generative, video), and it follows the
-  shader from its library row to the viewport's edge and the parameters panel.
-- **Type:** a humanist sans shipped with the app, so it renders the same on every machine.
-- **Buttons are drawn by one QProxyStyle**, since a stylesheet cannot animate a lift.
-- `trilobutt/shaders` (12 screen-space effects) gets the same shader pass, in its own repository.
+- The UI is out of scope.
+- Parameter names stay, since saved presets and keyframes match on them.
+- `tone_grade` renders what cutkit renders, so its output does not change.
+- `trilobutt/shaders` (12 screen-space effects) gets the same pass, in its own repository.
 
 ## Steps
 
 1. Tooling: `shaderfx --spectrum`, cbuffer `static_assert`s, CMake policy guard, shader count
    in `package.ps1` read from the repository (done)
-2. Existing shaders against the hlsl and engine rules, in three groups by filename
-3. New shaders: six generative, four video, three audio
-4. Icons: full-colour, shaded, drawn per size
-5. UI: tokens and stylesheet, house style, islands with lift, category hue, big figures
-6. Site data, counts, screenshots, `CLAUDE.md`
-7. Full validation, app walk-through, review, push
+2. Existing shaders: a to e, f to o, p to z, and the `shaders` repository
+3. New generative: trilobite_eye, radiolarian, petrographic_section, megastructure_shaft,
+   girih_strapwork, accretion_disc, biomechanical_vault
+4. New video and audio: copperplate_engraving, raking_light_relief, compound_eye, gobo_relight,
+   chladni_plate, cochlea, piston_hall
+5. Site data, counts, `CLAUDE.md`
+6. Full validation, review, push
