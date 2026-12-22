@@ -40,8 +40,6 @@ SamplerState noiseSampler : register(s1);
 
 ### 3. Audio shader resources
 
-Determine the shader type from the ISF block `"SHADER_TYPE"` field (or absence of it):
-
 - Any shader with an `audio` input: the `AudioConstants` cbuffer (b1) and `spectrumTexture` (t3) are **auto-injected by the preamble**. The shader must NOT declare them manually — doing so causes a duplicate-definition compile error.
 - A shader with no `audio` input must not declare or read either.
 
