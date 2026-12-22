@@ -2,20 +2,21 @@
     "SHADER_TYPE": "video",
     "DESCRIPTION": "A per-pixel grade in four stages, each quantised to 8 bits as a lookup table would be, so a host reproduces a table-driven grade to within a code value or two: an exposure gamma, then lift, gain and gamma per channel as pow(clamp(lift + in * gain), gamma), then a filmic S curve with a lifted toe, then a vibrance boost that spares skin. Vibrance raises saturation most where it is lowest, and holds back on pixels whose hue sits near skin and whose saturation is low enough to be skin rather than a saturated fabric. Lift is in 8-bit code values.",
     "INPUTS": [
-        {"NAME": "exposureGamma", "LABEL": "Exposure Gamma", "TYPE": "float", "MIN": 0.1, "MAX": 3.0, "DEFAULT": 1.0},
-        {"NAME": "liftR", "LABEL": "Lift R", "TYPE": "float", "MIN": -64.0, "MAX": 64.0, "DEFAULT": 0.0},
-        {"NAME": "liftG", "LABEL": "Lift G", "TYPE": "float", "MIN": -64.0, "MAX": 64.0, "DEFAULT": 0.0},
-        {"NAME": "liftB", "LABEL": "Lift B", "TYPE": "float", "MIN": -64.0, "MAX": 64.0, "DEFAULT": 0.0},
-        {"NAME": "gainR", "LABEL": "Gain R", "TYPE": "float", "MIN": 0.0, "MAX": 3.0, "DEFAULT": 1.0},
-        {"NAME": "gainG", "LABEL": "Gain G", "TYPE": "float", "MIN": 0.0, "MAX": 3.0, "DEFAULT": 1.0},
-        {"NAME": "gainB", "LABEL": "Gain B", "TYPE": "float", "MIN": 0.0, "MAX": 3.0, "DEFAULT": 1.0},
-        {"NAME": "gammaR", "LABEL": "Gamma R", "TYPE": "float", "MIN": 0.1, "MAX": 3.0, "DEFAULT": 1.0},
-        {"NAME": "gammaG", "LABEL": "Gamma G", "TYPE": "float", "MIN": 0.1, "MAX": 3.0, "DEFAULT": 1.0},
-        {"NAME": "gammaB", "LABEL": "Gamma B", "TYPE": "float", "MIN": 0.1, "MAX": 3.0, "DEFAULT": 1.0},
-        {"NAME": "sCurve", "LABEL": "S Curve", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.0},
-        {"NAME": "toe", "LABEL": "Toe", "TYPE": "float", "MIN": 0.0, "MAX": 0.5, "DEFAULT": 0.0},
-        {"NAME": "vibrance", "LABEL": "Vibrance", "TYPE": "float", "MIN": -1.0, "MAX": 2.0, "DEFAULT": 0.0},
-        {"NAME": "skinProtect", "LABEL": "Skin Protect", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.85}
+        {"NAME": "exposureGamma", "LABEL": "Exposure Gamma", "TYPE": "float", "MIN": 0.1, "MAX": 3.0, "DEFAULT": 1.0, "STEP": 0.001},
+        {"NAME": "liftR", "LABEL": "Lift R", "TYPE": "float", "MIN": -64.0, "MAX": 64.0, "DEFAULT": 0.0, "STEP": 0.01},
+        {"NAME": "liftG", "LABEL": "Lift G", "TYPE": "float", "MIN": -64.0, "MAX": 64.0, "DEFAULT": 0.0, "STEP": 0.01},
+        {"NAME": "liftB", "LABEL": "Lift B", "TYPE": "float", "MIN": -64.0, "MAX": 64.0, "DEFAULT": 0.0, "STEP": 0.01},
+        {"NAME": "gainR", "LABEL": "Gain R", "TYPE": "float", "MIN": 0.0, "MAX": 3.0, "DEFAULT": 1.0, "STEP": 0.001},
+        {"NAME": "gainG", "LABEL": "Gain G", "TYPE": "float", "MIN": 0.0, "MAX": 3.0, "DEFAULT": 1.0, "STEP": 0.001},
+        {"NAME": "gainB", "LABEL": "Gain B", "TYPE": "float", "MIN": 0.0, "MAX": 3.0, "DEFAULT": 1.0, "STEP": 0.001},
+        {"NAME": "gammaR", "LABEL": "Gamma R", "TYPE": "float", "MIN": 0.1, "MAX": 3.0, "DEFAULT": 1.0, "STEP": 0.001},
+        {"NAME": "gammaG", "LABEL": "Gamma G", "TYPE": "float", "MIN": 0.1, "MAX": 3.0, "DEFAULT": 1.0, "STEP": 0.001},
+        {"NAME": "gammaB", "LABEL": "Gamma B", "TYPE": "float", "MIN": 0.1, "MAX": 3.0, "DEFAULT": 1.0, "STEP": 0.001},
+        {"NAME": "sCurve", "LABEL": "S Curve", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.0, "STEP": 0.01},
+        {"NAME": "toe", "LABEL": "Toe", "TYPE": "float", "MIN": 0.0, "MAX": 0.5, "DEFAULT": 0.0, "STEP": 0.01},
+        {"NAME": "vibrance", "LABEL": "Vibrance", "TYPE": "float", "MIN": -1.0, "MAX": 2.0, "DEFAULT": 0.0, "STEP": 0.01},
+        {"NAME": "skinProtect", "LABEL": "Skin Protect", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.85, "STEP": 0.01},
+        {"NAME": "MixAmt", "LABEL": "Mix", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 1.0, "STEP": 0.01}
     ]
 }*/
 
@@ -107,5 +108,9 @@ float4 main(PS_INPUT input) : SV_TARGET {
         }
     }
 
-    return float4(saturate(c), col.a);
+    // At full mix the graded value goes out untouched: a lerp at 1 is not bit-exact, and the
+    // output has to match the reference table.
+    c = saturate(c);
+    if (MixAmt < 1.0) c = lerp(col.rgb, c, MixAmt);
+    return float4(c, col.a);
 }
