@@ -25,8 +25,8 @@ float3 spTonemapACES(float3 x) {
     return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
 }
 
-// ps_5_0 has no tanh intrinsic; the exp form is the identity
-// tanh(x) = (1 - e^-2x) / (1 + e^-2x). Clamped so exp() cannot overflow fp32.
+// The tanh intrinsic expands to exponentials in ps_5_0 and returns NaN past |x| ~ 88.
+// This is the identity (1 - e^-2x) / (1 + e^-2x), clamped where it has already reached 1.
 float spTanh1(float x) {
     x = clamp(x, -40.0, 40.0);
     float e = exp(-2.0 * x);
@@ -39,8 +39,8 @@ float3 spTonemapTanh(float3 x) {
     return float3(spTanh1(x.r), spTanh1(x.g), spTanh1(x.b));
 }
 
-// Unreal 3 / Documents/Blog. Brightest of the three; sRGB gamma is baked in, so
-// do NOT follow this with spLinearToSrgb.
+// Unreal 3 curve. Brightest of the three. Gamma is baked in, so it is never followed
+// by spLinearToSrgb.
 float3 spTonemapUnreal(float3 x) {
     x = max(x, 0.0);
     return x / (x + 0.155) * 1.019;

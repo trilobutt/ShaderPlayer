@@ -12,7 +12,8 @@ Usage:
     python tools/validate_shaders.py path/to/a.hlsl  # specific files
     python tools/validate_shaders.py --dump a.hlsl   # print the combined source
 
-Exit code is non-zero if any shader fails to compile or overflows the cbuffer.
+Exit code is non-zero if any shader fails to compile, overflows the cbuffer, or
+declares a parameter its body never reads.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -201,6 +203,17 @@ def build_preamble(params: list[dict], helpers: str, source_name: str) -> str:
     return "".join(out)
 
 
+def unread_params(source: str, params: list[dict]) -> list[str]:
+    """Names declared in the ISF block that no code reads.
+
+    The compiler cannot report these: the parameter becomes a #define, and an unused
+    #define is legal. The result is a widget that does nothing and a wasted slot.
+    """
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", source, flags=re.DOTALL)
+    used = set(re.findall(r"[A-Za-z_]\w*", code))
+    return [p["name"] for p in params if p["name"] not in used]
+
+
 def compile_source(fxc: Path, combined: str) -> tuple[bool, str, int]:
     """Run fxc over the combined source. Returns (ok, output, bytecode_size)."""
     tmpdir = Path(tempfile.mkdtemp(prefix="shaderplayer_val_"))
@@ -253,6 +266,10 @@ def validate(path: Path, fxc: Path, helpers: str, *, dump: bool, obj: bool) -> t
     if not budget_ok:
         ok = False
 
+    unread = unread_params(source, params)
+    if unread:
+        ok = False
+
     status = "ok  " if ok else "FAIL"
     detail = f"{packed:2d}/{CUSTOM_FLOATS} floats, {len(params)} params"
     if obj and size:
@@ -264,6 +281,8 @@ def validate(path: Path, fxc: Path, helpers: str, *, dump: bool, obj: bool) -> t
             f"      cbuffer overflow: {dropped} parameter(s) past the "
             f"{CUSTOM_FLOATS}-float budget are silently dropped at runtime"
         )
+    if unread:
+        print(f"      declared but never read: {', '.join(unread)}")
     if output:
         indent = "\n".join("      " + ln for ln in output.splitlines())
         print(indent)

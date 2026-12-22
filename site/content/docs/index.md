@@ -21,5 +21,5 @@ workflow the player has: opening a video or a webcam, editing a shader while
 it runs, keyframing a parameter against the timeline, and recording the result
 to an MP4 or a ProRes MOV. The shader reference covers the cbuffer contract
 your own HLSL compiles against, the ISF parameter system behind every widget
-in the panel, and each of the forty-five shipped shaders with its full
+in the panel, and each shipped shader with its full
 parameter table.
