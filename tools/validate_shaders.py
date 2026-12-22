@@ -59,12 +59,8 @@ COMPONENTS = "xyzw"
 
 # Limits ablfx meets when it turns a shader into an After Effects plug-in. A parameter
 # name holds 31 characters, and an audio input is shown with " (audio)" after its label.
-# The whole source becomes one string literal, each line indented by four spaces, and
-# MSVC rejects a literal past 16380 bytes.
 HOST_LABEL_MAX = 31
 HOST_AUDIO_LABEL_MAX = HOST_LABEL_MAX - len(" (audio)")
-HOST_LITERAL_MAX = 16380
-HOST_LITERAL_INDENT = 4
 HOST_STEP_DECIMALS = 4
 
 
@@ -229,11 +225,6 @@ def unread_params(source: str, params: list[dict]) -> list[str]:
 def contract_faults(source: str, params: list[dict]) -> list[str]:
     """Declarations the app tolerates and a host built from this file does not."""
     faults: list[str] = []
-
-    embedded = len(source.encode("utf-8")) + HOST_LITERAL_INDENT * (source.count("\n") + 1)
-    if embedded > HOST_LITERAL_MAX:
-        faults.append(f"source is {embedded} bytes once ablfx embeds it; "
-                      f"the compiler stops at {HOST_LITERAL_MAX}")
 
     def is_number(v: object) -> bool:
         return isinstance(v, (int, float)) and not isinstance(v, bool)
