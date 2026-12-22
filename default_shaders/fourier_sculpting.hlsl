@@ -1,27 +1,30 @@
 /*{
     "SHADER_TYPE": "video",
-    "DESCRIPTION": "Frequency-domain sculpting of the picture, done spatially rather than by a real per-pixel FFT: low-pass is a Gaussian blur, high-pass an unsharp residual, band-pass a difference of Gaussians, directional a 1-D blur along a chosen angle, annular a ring DoG, and notch its complement. Show Spectrum swaps the output for a heat map of local high-frequency energy, so you can see what the filter is acting on.",
+    "DESCRIPTION": "Frequency-domain sculpting of the picture. Each filter is a mask in the Fourier plane, applied through its equivalent kernel: low-pass and high-pass keep one side of the cutoff, band-pass the detail around it, directional a wedge of orientations, annular a thin ring that leaves only ripples of one wavelength, and notch cuts that ring or a single direction of it out. Cutoff is a fraction of the finest detail the frame can hold. The three filters that isolate detail are multiplied back over the picture by Over Picture, or shown alone on grey. Show Spectrum swaps the output for a heat map of the energy the current band holds.",
     "INPUTS": [
         {"NAME": "filterMode",     "LABEL": "Filter Type",   "TYPE": "long",
-         "VALUES": [0,1,2,3,4,5], "LABELS": ["Low-pass","High-pass","Band-pass","Directional","Annular","Notch"], "DEFAULT": 0},
-        {"NAME": "cutoffFreq",     "LABEL": "Cutoff",        "TYPE": "float", "MIN": 0.001, "MAX": 1.0,   "DEFAULT": 0.1},
-        {"NAME": "bandWidth",      "LABEL": "Bandwidth",     "TYPE": "float", "MIN": 0.001, "MAX": 0.5,   "DEFAULT": 0.1},
-        {"NAME": "filterAngle",    "LABEL": "Angle (deg)",   "TYPE": "float", "MIN": 0.0,   "MAX": 360.0, "DEFAULT": 0.0},
-        {"NAME": "angleWidth",     "LABEL": "Angle Width",   "TYPE": "float", "MIN": 1.0,   "MAX": 180.0, "DEFAULT": 45.0},
-        {"NAME": "magnitudeGamma", "LABEL": "Magnitude γ",   "TYPE": "float", "MIN": 0.1,   "MAX": 3.0,   "DEFAULT": 1.0},
+         "VALUES": [0,1,2,3,4,5], "LABELS": ["Low-pass","High-pass","Band-pass","Directional","Annular","Notch"], "DEFAULT": 2},
+        {"NAME": "cutoffFreq",     "LABEL": "Cutoff",        "TYPE": "float", "MIN": 0.02, "MAX": 1.0,   "STEP": 0.001, "DEFAULT": 0.11},
+        {"NAME": "bandWidth",      "LABEL": "Bandwidth",     "TYPE": "float", "MIN": 0.01, "MAX": 0.5,   "STEP": 0.001, "DEFAULT": 0.35},
+        {"NAME": "filterAngle",    "LABEL": "Angle (deg)",   "TYPE": "float", "MIN": 0.0,   "MAX": 360.0, "STEP": 1.0, "DEFAULT": 0.0},
+        {"NAME": "angleWidth",     "LABEL": "Angle Width (deg)", "TYPE": "float", "MIN": 1.0, "MAX": 180.0, "STEP": 1.0, "DEFAULT": 30.0},
+        {"NAME": "magnitudeGamma", "LABEL": "Magnitude Gamma", "TYPE": "float", "MIN": 0.1, "MAX": 3.0,   "STEP": 0.01, "DEFAULT": 1.0},
         {"NAME": "showSpectrum",   "LABEL": "Show Spectrum", "TYPE": "bool",  "DEFAULT": false},
-        {"NAME": "Exposure",       "LABEL": "Exposure",      "TYPE": "float", "MIN": 0.1,   "MAX": 4.0,   "DEFAULT": 1.0}
+        {"NAME": "Exposure",       "LABEL": "Exposure",      "TYPE": "float", "MIN": 0.1,   "MAX": 4.0,   "STEP": 0.01, "DEFAULT": 1.0},
+        {"NAME": "BandGain",       "LABEL": "Band Gain",     "TYPE": "float", "MIN": 0.0,   "MAX": 6.0,   "STEP": 0.01, "DEFAULT": 2.2},
+        {"NAME": "OverPicture",    "LABEL": "Over Picture",  "TYPE": "float", "MIN": 0.0,   "MAX": 1.0,   "STEP": 0.01, "DEFAULT": 1.0},
+        {"NAME": "MixAmount",      "LABEL": "Mix",           "TYPE": "float", "MIN": 0.0,   "MAX": 1.0,   "STEP": 0.01, "DEFAULT": 1.0}
     ]
 }*/
 
-// ISF packing: eight scalars at offsets 0..7. 8/32 floats used.
-
-// Fourier-domain sculpting approximation.
-// True per-pixel FFT is infeasible in a single pass; each mode is implemented as a
-// spatial convolution or frequency-selective kernel that approximates the equivalent
-// Fourier-domain mask: low-pass → Gaussian blur, high-pass → unsharp mask,
-// band-pass → DoG, directional → 1-D blur along chosen angle, annular → ring DoG,
-// notch → directional high-pass perpendicular to angle.
+// A single pass cannot take the transform of the whole frame, and does not need to: a mask
+// in the Fourier plane and a convolution with the mask's own transform are the same
+// operation. A disc transforms to a Gaussian-like blur, a ring to the Bessel function J0,
+// and a pair of opposite points to a cosine. One set of taps serves every kernel.
+//
+// Detail is carried as a ratio to its surroundings in linear light. A ratio is what the
+// eye reads as contrast, it cannot go negative, and multiplying it back over the picture
+// sharpens shadows and highlights by the same amount.
 
 Texture2D videoTexture : register(t0);
 SamplerState videoSampler : register(s0);
@@ -39,165 +42,128 @@ cbuffer Constants : register(b0) {
 
 struct PS_INPUT {
     float4 pos : SV_POSITION;
-    float2 uv  : TEXCOORD0;
+    float2 uv : TEXCOORD0;
 };
 
-// --- Working space ---------------------------------------------------------------
-// Every convolution below runs in linear light. Averaging sRGB code values is the
-// single largest error in the original: a blur across a hard light/dark edge lands
-// well below the true mean radiance, which is why sRGB-space blurs darken and why the
-// DoG modes came out muddy.
-//
-// The linearisation is gamma 2.0 (square / square-root) rather than spSrgbToLinear.
-// The exact sRGB curve costs a pow() per tap, and the widest kernel here takes 625
-// taps per blur with two blurs in the annular mode, over a thousand pow() calls per
-// pixel. Gamma 2.0 is the standard stand-in: the round trip is exact for an unfiltered
-// pixel, so nothing shifts when the filter is a no-op, and it recovers almost all of
-// the benefit of filtering in linear at two instructions.
-float3 toLin(float3 c)  { return c * c; }
-float3 toDisp(float3 c) { return sqrt(max(c, 0.0)); }
+#define TAPS 96
 
-// Mid-grey (display 0.5) expressed in the working space. The signed-difference modes
-// bias by this so negative excursions survive to the output.
-static const float kMidGrey = 0.25;
-
-float3 sampleLin(float2 uv) {
-    return toLin(videoTexture.Sample(videoSampler, uv).rgb);
+// Bessel J0: the power series near the origin, the asymptotic form beyond it.
+float besselJ0(float x) {
+    float x2 = x * x;
+    float nearOrigin = 1.0 + x2 * (-0.25 + x2 * (0.015625 - x2 * 0.000434));
+    float farAway    = cos(x - SP_PI * 0.25) * sqrt(2.0 / (SP_PI * max(x, 0.5)));
+    return x < 2.35 ? nearOrigin : farAway;
 }
 
-// Highlight-only roll-off, in linear.
-// The library tonemaps are deliberately not used here: they are scene-referred curves
-// and this shader's input is already-graded display-referred footage. spTonemapACES
-// lifts linear 0.2 to 0.30, so on a low-pass (near-identity) setting it would apply a
-// visible grade to the user's picture rather than protect the highlights. This curve is
-// the identity below the knee, C1-continuous at it, and asymptotic to 1 above it: a
-// safety net for the modes that add energy, and nothing at all for the modes that do not.
+float3 fetchLinear(float2 uv) {
+    return spSrgbToLinear(videoTexture.SampleLevel(videoSampler, uv, 0).rgb);
+}
+
+// The identity below the knee and asymptotic to 1 above it. The input is graded footage,
+// and a scene-referred tonemap would regrade the parts of it the filter left alone.
 float3 rollHighlights(float3 c, float knee) {
     float3 over = max(c - knee, 0.0);
     return min(c, knee) + (1.0 - knee) * over / (over + (1.0 - knee));
 }
 
-// Gaussian-weighted box blur with radius controlled by cutoff (lower = wider blur)
-float3 gaussianBlur(float2 uv, float2 px, float radius) {
-    float3 acc = 0;
-    float  wt  = 0;
-    int    r   = (int)clamp(radius, 1.0, 12.0);
-    [loop] for (int y = -r; y <= r; y++) {
-        [loop] for (int x = -r; x <= r; x++) {
-            float g = exp(-float(x*x + y*y) / (2.0 * radius * radius));
-            acc += sampleLin(uv + float2(x, y) * px) * g;
-            wt  += g;
-        }
-    }
-    return acc / wt;
-}
-
-// Wedge blur: 1-D blur along `angleDeg`, fanned out to a cone of total width
-// `halfWidthDeg`. Each tap's perpendicular offset grows with its distance along the
-// axis, so the sampled region is a bow-tie about the chosen direction rather than a
-// bare line. This is what `angleWidth` now drives; the parameter was parsed and shown
-// in the UI but never read by the shader, so the Directional and Notch modes ignored
-// it entirely; at the 45-degree default the wedge is a modest fan.
-float3 directionalBlur(float2 uv, float2 px, float angleDeg, float halfWidthDeg, float radius) {
-    float  a    = radians(angleDeg);
-    float2 dir  = float2(cos(a), sin(a));
-    float2 perp = float2(-dir.y, dir.x);
-    float  tanH = tan(radians(clamp(halfWidthDeg, 1.0, 170.0)) * 0.5);
-
-    int    r   = (int)clamp(radius, 1.0, 10.0);
-    float3 acc = sampleLin(uv);
-    float  wt  = 1.0;
-
-    [loop] for (int i = 1; i <= r; i++) {
-        float along  = float(i);
-        float spread = along * tanH;
-        [unroll] for (int s = -1; s <= 1; s += 2) {
-            float2 lat = perp * spread * float(s);
-            acc += sampleLin(uv + ( dir * along + lat) * px);
-            acc += sampleLin(uv + (-dir * along + lat) * px);
-            wt  += 2.0;
-        }
-    }
-    return acc / wt;
-}
-
-float3 applyGamma(float3 c, float g) {
-    return pow(max(c, 0.0), 1.0 / max(g, 0.001));
-}
-
 float4 main(PS_INPUT input) : SV_TARGET {
-    float2 uv   = input.uv;
-    float2 px   = 1.0 / resolution;
-    float3 orig = sampleLin(uv);
+    float2 px   = 1.0 / videoResolution;
+    float3 orig = fetchLinear(input.uv);
 
-    // Radius maps inversely to cutoffFreq: lower freq = larger kernel
-    float kernelR = clamp((1.0 - cutoffFreq) * 12.0 + 1.0, 1.0, 12.0);
-    float bandR   = clamp(bandWidth * 12.0 + 0.5, 0.5, 6.0);
+    // Cutoff 1 is the pixel grid's own limit, a wavelength of two pixels at 1080 lines;
+    // the kernel scales with the frame so the look survives a change of resolution.
+    float lines = videoResolution.y / 1080.0;
+    float wave  = 2.0 / max(cutoffFreq, 0.02) * lines;      // wavelength in pixels
+    float sigma = max(wave * 0.32, 0.35);
+    float ratio = 1.0 + bandWidth * 6.0;                    // outer Gaussian over inner
+    float ringK = SP_TAU / wave;
+    float ringS = wave * lerp(1.1, 0.40, saturate(bandWidth * 2.0));   // a wider ring needs a shorter kernel
 
-    float3 result = orig;
+    float reach = 2.4 * sigma;
+    if (filterMode == 2) reach = 2.2 * sigma * ratio;
+    if (filterMode >= 4) reach = 2.3 * ringS;
+    reach = min(reach, 90.0 * lines);
 
+    float  fa   = radians(filterAngle);
+    float2 axis = float2(cos(fa), sin(fa));
+    float  halfW = radians(angleWidth) * 0.5;
+    // One direction of the ring at a narrow angle, the whole of it at 180 degrees.
+    float  allRound = smoothstep(40.0, 180.0, angleWidth);
+
+    float3 accA = 0.0, accB = 0.0, accR = 0.0, accW = 0.0;
+    float  wA = 0.0, wB = 0.0, wR = 0.0, wRabs = 0.0, wW = 0.0;
+
+    // A golden-angle spiral, denser toward the middle, with each tap weighted by the area
+    // it stands for.
+    [loop] for (int i = 0; i < TAPS; ++i) {
+        float  u = (float(i) + 0.5) / float(TAPS);
+        float  r = reach * pow(u, 0.75);
+        float  area = sqrt(u);
+        float  a = float(i) * 2.39996323;
+        float2 o = float2(cos(a), sin(a)) * r;
+        float3 s = fetchLinear(input.uv + o * px);
+
+        float gA = exp(-0.5 * r * r / (sigma * sigma)) * area;
+        float gB = exp(-0.5 * r * r / (sigma * sigma * ratio * ratio)) * area;
+        accA += s * gA;  wA += gA;
+        accB += s * gB;  wB += gB;
+
+        float gR  = exp(-0.5 * r * r / (ringS * ringS)) * area;
+        float bas = filterMode == 5 ? lerp(cos(dot(o, axis) * ringK), besselJ0(r * ringK), allRound)
+                                    : besselJ0(r * ringK);
+        accR  += s * gR * bas;
+        wR    += gR * bas;
+        wRabs += gR * bas * bas;
+
+        // Blurring along a wedge of directions keeps the detail that runs along it.
+        float off = acos(clamp(abs(dot(o, axis)) / max(r, 1e-4), 0.0, 1.0));
+        float gW  = exp(-0.5 * r * r / (sigma * sigma * 2.2)) * smoothstep(halfW + 0.12, max(halfW - 0.12, 0.0), off);
+        accW += s * gW;  wW += gW;
+    }
+
+    float3 low  = accA / max(wA, 1e-5);
+    float3 wide = accB / max(wB, 1e-5);
+    // Zero response to a flat field, and unit response at the ring itself.
+    float3 ring = (accR - low * wR) / max(wRabs, 1e-5);
+
+    const float floorV = 0.004;       // keeps noise in the blacks from becoming contrast
+    float3 band = 1.0;                // local contrast ratio held by the current band
+    if (filterMode == 1)      band = (orig + floorV) / (low + floorV);
+    else if (filterMode == 2) band = (low + floorV) / (wide + floorV);
+    else if (filterMode >= 4) band = max(1.0 + ring / (low + floorV), 0.05);
+
+    float3 result;
     if (filterMode == 0) {
-        // Low-pass: Gaussian blur
-        result = gaussianBlur(uv, px, kernelR);
-
-    } else if (filterMode == 1) {
-        // High-pass: original minus low-pass residual.
-        // Differences are left unclamped here and carried to the roll-off at the end,
-        // rather than saturate()d per mode; clipping each channel at its own input
-        // level is what tinted the blown areas of the residual.
-        float3 lo = gaussianBlur(uv, px, kernelR);
-        result = max(orig - lo + kMidGrey, 0.0);
-
-    } else if (filterMode == 2) {
-        // Band-pass: difference of Gaussians
-        float3 loA = gaussianBlur(uv, px, kernelR);
-        float3 loB = gaussianBlur(uv, px, max(kernelR - bandR, 0.5));
-        result = max((loB - loA) * 4.0 + kMidGrey, 0.0);
-
+        result = low;
     } else if (filterMode == 3) {
-        // Directional: blur along chosen angle, preserve perpendicular edges
-        result = directionalBlur(uv, px, filterAngle, angleWidth, kernelR);
-
-    } else if (filterMode == 4) {
-        // Annular: band-pass with sharp inner and outer cutoffs (ring in freq domain)
-        float3 outerBlur = gaussianBlur(uv, px, kernelR + bandR);
-        float3 innerBlur = gaussianBlur(uv, px, max(kernelR - bandR, 0.5));
-        result = max((innerBlur - outerBlur) * 3.0 + kMidGrey, 0.0);
-
+        // The narrowest wedges can miss every tap but the centre.
+        result = (accW + orig * 0.5) / (wW + 0.5);
+    } else if (filterMode == 5) {
+        result = max(orig - ring, 0.0);
     } else {
-        // Notch: directional high-pass, removing features aligned to the angle
-        float3 dBlur     = directionalBlur(uv, px, filterAngle, angleWidth, kernelR * 0.5);
-        float3 dBlurPerp = directionalBlur(uv, px, filterAngle + 90.0, angleWidth, kernelR * 0.5);
-        result = max(orig - dBlur * 0.5 + dBlurPerp * 0.3 + kMidGrey * 0.4, 0.0);
+        // Shared between the channels over the picture, so hues hold; per channel on grey,
+        // where the colour of the detail is the thing to see.
+        float  lumaBand = spLuma(band);
+        float3 shown = pow(max(band, 0.05), BandGain) * 0.2140;       // linear value of display 0.5
+        float3 over  = orig * pow(max(lumaBand, 0.05), BandGain);
+        result = lerp(shown, over, OverPicture);
     }
 
-    // Magnitude gamma adjustment
-    result = applyGamma(result, magnitudeGamma);
+    result = pow(max(result, 0.0), 1.0 / max(magnitudeGamma, 0.05));
 
-    // Spectrum overlay: local spatial frequency magnitude as a heatmap.
-    // spPalette rather than the previous float3(f, f*0.4, 1-f) ramp; that ramp was
-    // not monotonic in luminance, so equal steps in frequency did not read as equal
-    // steps in the image and mid-frequencies were indistinguishable from low.
     if (showSpectrum) {
-        float3 hi   = abs(orig - gaussianBlur(uv, px, 2.0));
-        float  freq = saturate(spLuma(hi) * 8.0);
-        float3 heat = spPalette(freq * 0.75,
-                                float3(0.20, 0.10, 0.30),
-                                float3(0.65, 0.55, 0.45),
-                                float3(1.00, 1.00, 1.00),
-                                float3(0.00, 0.25, 0.55));
-        result = lerp(result, max(heat, 0.0), 0.6);
+        float3 held   = filterMode == 0 ? (orig + floorV) / (low + floorV)
+                      : filterMode == 3 ? (orig + floorV) / (result + floorV) : band;
+        float  energy = saturate(abs(log2(max(spLuma(held), 1e-3))) * 1.6);
+        // Luminance rises all the way up the ramp, so brighter always means more.
+        result = float3(0.004, 0.003, 0.02)
+               + float3(0.10, 0.01, 0.22) * smoothstep(0.00, 0.35, energy)
+               + float3(0.75, 0.05, 0.00) * smoothstep(0.20, 0.65, energy)
+               + float3(0.15, 0.80, 0.55) * smoothstep(0.55, 1.00, energy);
     }
 
-    result *= Exposure;
-
-    // No procedural edges: every boundary in the output comes from the footage through
-    // a filtered texture fetch, so there is nothing here for spAAStep to band-limit.
-
-    float3 col = toDisp(rollHighlights(result, 0.8));
-
-    // Wide-kernel blurs produce exactly the long shallow ramps that band on 8 bits.
+    result = rollHighlights(result * Exposure, 0.8);
+    float3 col = spLinearToSrgb(lerp(orig, result, MixAmount));
     col = spDither(col, input.pos.xy, 1.0 / 255.0);
-
     return float4(saturate(col), 1.0);
 }

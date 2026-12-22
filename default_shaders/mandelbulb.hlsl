@@ -1,33 +1,37 @@
 /*{
-    "DESCRIPTION": "Ray-marched 3D Mandelbulb, lit rather than tinted: a distance-field normal, one key light with soft shadows marched through the same estimator, four-tap ambient occlusion and a Fresnel rim. Every march step deposits energy inversely with its distance to the surface, so rays that graze the bulb without hitting it build a real halo around the silhouette and light the gaps between lobes. Bulb Power sets how many lobes the surface folds into.",
+    "DESCRIPTION": "Ray-marched 3D Mandelbulb under one hard key light, with soft shadows, ambient occlusion, and a coloured rim light from behind. The surface is tinted by the orbit trap, so its colour follows the folding of the fractal. The air around it glows with an intensity that falls off from the surface and is integrated along each ray. Bulb Power sets how many lobes the surface folds into.",
     "SHADER_TYPE": "generative",
     "INPUTS": [
         { "NAME": "BulbPower",   "LABEL": "Bulb Power",    "TYPE": "float", "DEFAULT": 8.0, "MIN": 2.0,  "MAX": 16.0, "STEP": 0.1 },
         { "NAME": "DEIter",      "LABEL": "DE Iterations", "TYPE": "long",
-          "VALUES": [4,6,8,10,12,16], "LABELS": ["4","6","8","10","12","16"], "DEFAULT": 10  },
-        { "NAME": "OrbitSpeed",  "LABEL": "Orbit Speed",   "TYPE": "float", "DEFAULT": 0.08,"MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01 },
+          "VALUES": [4,6,8,10,12,16], "LABELS": ["4","6","8","10","12","16"], "DEFAULT": 8  },
+        { "NAME": "OrbitSpeed",  "LABEL": "Orbit Speed",   "TYPE": "float", "DEFAULT": 0.12,"MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01 },
         { "NAME": "AudioAmount", "LABEL": "Audio Amount",  "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01 },
-        { "NAME": "GlowColour",  "LABEL": "Glow Colour",   "TYPE": "color", "DEFAULT": [0.2, 0.5, 1.0, 1.0]                    },
+        { "NAME": "GlowColour",  "LABEL": "Glow and Rim Colour", "TYPE": "color", "DEFAULT": [0.12, 0.55, 0.85, 1.0]              },
         { "NAME": "PaletteShift","LABEL": "Palette Shift", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01 },
-        { "NAME": "GlowAmount",  "LABEL": "Volumetric Glow","TYPE": "float","DEFAULT": 0.5, "MIN": 0.0,  "MAX": 3.0,  "STEP": 0.01 },
+        { "NAME": "GlowAmount",  "LABEL": "Volumetric Glow","TYPE": "float","DEFAULT": 0.3, "MIN": 0.0,  "MAX": 3.0,  "STEP": 0.01 },
         { "NAME": "Exposure",    "LABEL": "Exposure",      "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.1,  "MAX": 4.0,  "STEP": 0.01 },
         { "NAME": "VignetteAmt", "LABEL": "Vignette",      "TYPE": "float", "DEFAULT": 0.3, "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01 },
         { "NAME": "BassIn",      "LABEL": "Bass",          "TYPE": "audio", "BAND": "bass" },
         { "NAME": "MidIn",       "LABEL": "Mid",           "TYPE": "audio", "BAND": "mid"  },
-        { "NAME": "BeatIn",      "LABEL": "Beat",          "TYPE": "audio", "BAND": "beat" }
+        { "NAME": "BeatIn",      "LABEL": "Beat",          "TYPE": "audio", "BAND": "beat" },
+        { "NAME": "CameraDist",  "LABEL": "Camera Distance","TYPE": "float","DEFAULT": 2.35,"MIN": 1.4,  "MAX": 5.0,  "STEP": 0.01 },
+        { "NAME": "CameraTilt",  "LABEL": "Camera Height (deg)","TYPE": "float","DEFAULT": 28.0,"MIN": -80.0,"MAX": 80.0,"STEP": 1.0 },
+        { "NAME": "LightAngle",  "LABEL": "Light Angle (deg)","TYPE": "float","DEFAULT": -65.0,"MIN": -180.0,"MAX": 180.0,"STEP": 1.0 },
+        { "NAME": "LightHeight", "LABEL": "Light Height (deg)","TYPE": "float","DEFAULT": 35.0,"MIN": -80.0,"MAX": 80.0,"STEP": 1.0 },
+        { "NAME": "SurfaceColour","LABEL": "Surface Colour","TYPE": "color", "DEFAULT": [1.0, 0.80, 0.62, 1.0]                    },
+        { "NAME": "LightColour", "LABEL": "Light Colour",  "TYPE": "color", "DEFAULT": [1.0, 0.90, 0.76, 1.0]                    },
+        { "NAME": "PaletteAmount","LABEL": "Palette Amount","TYPE": "float","DEFAULT": 0.75,"MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01 }
     ]
 }*/
 
-// The surface is lit rather than tinted: a distance-field normal, one key light with
-// an IQ soft shadow marched through the same estimator, four-tap DE ambient occlusion
-// and a Fresnel rim. Step-count "AO" was standing in for all of that, and it shades
-// by how hard the march worked rather than by the shape, so grazing geometry went
-// dark for no physical reason.
+// The key light rides with the camera, so its angle is a lighting decision that holds
+// through the orbit: from the side it rakes across the lobes and leaves half of the bulb
+// in shadow, and the rim light behind draws that half's outline.
 //
-// Every march step also deposits energy inversely proportional to its distance from
-// the surface. Rays that graze the bulb without hitting it accumulate the most, which
-// is what puts a real halo around the silhouette and lights the lobe gaps, none of
-// which a post-hit pow() ramp can produce.
+// The glow is an integral over distance, energy per unit length times the length of each
+// step. It therefore does not depend on how many steps the march took, which leaves the
+// hit threshold free to follow the pixel footprint.
 
 Texture2D videoTexture : register(t0);
 SamplerState videoSampler : register(s0);
@@ -45,200 +49,167 @@ cbuffer Constants : register(b0) {
 
 struct PS_INPUT {
     float4 pos : SV_POSITION;
-    float2 uv  : TEXCOORD0;
+    float2 uv : TEXCOORD0;
 };
 
-// Mandelbulb distance estimator.
-// Returns the estimated distance to the surface.
-// trap receives the minimum orbit trap value (distance to origin) over all iterations.
-float deMandelbulb(float3 pos, float pw, int maxIter, out float trap) {
-    float3 zv = pos;
-    float dr   = 1.0;
-    float rLen = 0.0;
-    trap = 1e10;
+// Distance estimate. trap receives the closest approach of the orbit to the origin (x),
+// to the polar axis (y), and to the equator (z).
+float deMandelbulb(float3 pos, float pw, int maxIter, out float3 trap) {
+    float3 zv  = pos;
+    float  dr  = 1.0;
+    float  r   = length(zv);
+    trap = float3(r, length(zv.xy), abs(zv.z));
 
-    [loop]
-    for (int i = 0; i < maxIter; ++i) {
-        rLen = length(zv);
-        if (rLen > 2.0) break;
+    [loop] for (int i = 0; i < maxIter; ++i) {
+        if (r > 2.0) break;
+        float theta = acos(clamp(zv.z / max(r, 1e-6), -1.0, 1.0)) * pw;
+        float phi   = atan2(zv.y, zv.x + (abs(zv.x) < 1e-12 ? 1e-12 : 0.0)) * pw;
+        float rp    = pow(max(r, 1e-6), pw - 1.0);
+        dr = rp * pw * dr + 1.0;
 
-        // Orbit trap: smallest distance to origin
-        trap = min(trap, rLen);
-
-        // Convert to spherical coordinates in 3D
-        float theta = acos(clamp(zv.z / rLen, -1.0, 1.0));
-        float phi   = atan2(zv.y, zv.x);
-        float zr    = pow(rLen, pw);
-
-        // Derivative accumulation
-        dr = pow(rLen, pw - 1.0) * pw * dr + 1.0;
-
-        // Scale and rotate
-        theta *= pw;
-        phi   *= pw;
-
-        // Back to cartesian + c = pos
-        zv = zr * float3(
-            sin(theta) * cos(phi),
-            sin(theta) * sin(phi),
-            cos(theta)
-        ) + pos;
+        float st = sin(theta);
+        zv = rp * r * float3(st * cos(phi), st * sin(phi), cos(theta)) + pos;
+        r  = length(zv);
+        trap = min(trap, float3(r, length(zv.xy), abs(zv.z)));
     }
-
-    return 0.5 * log(rLen) * rLen / dr;
+    return 0.5 * log(max(r, 1e-6)) * r / dr;
 }
 
-// Distance only, for the passes that do not care where the orbit went.
 float mapDE(float3 pos, float pw, int maxIter) {
-    float ignored;
-    return deMandelbulb(pos, pw, maxIter, ignored);
+    float3 unused;
+    return deMandelbulb(pos, pw, maxIter, unused);
 }
 
-// Tetrahedron normal: four DE evaluations rather than the six a central difference
-// would need, for the same accuracy. h is the pixel footprint at the hit, so a large
-// render resolves finer relief and a small one does not alias it.
 float3 calcNormal(float3 pos, float pw, int maxIter, float h) {
-    float2 e = float2(1.0, -1.0) * h;
-    return normalize(e.xyy * mapDE(pos + e.xyy, pw, maxIter) +
-                     e.yyx * mapDE(pos + e.yyx, pw, maxIter) +
-                     e.yxy * mapDE(pos + e.yxy, pw, maxIter) +
-                     e.xxx * mapDE(pos + e.xxx, pw, maxIter));
+    float2 e = float2(1.0, -1.0);
+    float3 n = e.xyy * mapDE(pos + e.xyy * h, pw, maxIter) +
+               e.yyx * mapDE(pos + e.yyx * h, pw, maxIter) +
+               e.yxy * mapDE(pos + e.yxy * h, pw, maxIter) +
+               e.xxx * mapDE(pos + e.xxx * h, pw, maxIter);
+    return n * rsqrt(max(dot(n, n), 1e-20));
 }
 
-// IQ soft shadow. The smallest ratio of clearance to distance travelled along the
-// shadow ray is the penumbra, so the whole soft shadow falls out of the same
-// estimator that built the surface, with no second render target and no shadow map.
-float softShadow(float3 origin, float3 dir, float pw, int maxIter, float k) {
+// The smallest ratio of clearance to distance travelled is the penumbra.
+float softShadow(float3 origin, float3 dir, float pw, int maxIter) {
     float res = 1.0;
-    float t   = 0.02;
-    [loop]
-    for (int i = 0; i < 20; ++i) {
-        float h = mapDE(origin + dir * t, pw, maxIter);
-        res = min(res, k * h / t);
-        if (res < 0.005 || t > 3.0) break;
-        t += clamp(h, 0.01, 0.25);
+    float t   = 0.01;
+    [loop] for (int i = 0; i < 28; ++i) {
+        float3 q = origin + dir * t;
+        float  h = mapDE(q, pw, maxIter);
+        res = min(res, 14.0 * h / t);
+        if (res < 0.005 || dot(q, q) > 2.6) break;
+        t += clamp(h * 0.8, 0.008, 0.2);
     }
     return saturate(res);
 }
 
-// Four-tap DE occlusion: how much closer the surface is than a clear hemisphere
-// would put it, sampled at increasing distance along the normal.
+// How much closer the surface is than a clear half-space would put it.
 float calcAO(float3 pos, float3 n, float pw, int maxIter) {
     float occ = 0.0;
     float sca = 1.0;
-    [unroll]
-    for (int i = 1; i <= 4; ++i) {
-        float h = 0.01 + 0.13 * float(i) * 0.25;
+    [unroll] for (int i = 1; i <= 4; ++i) {
+        float h = 0.045 * float(i);
         occ += (h - mapDE(pos + n * h, pw, maxIter)) * sca;
-        sca *= 0.72;
+        sca *= 0.7;
     }
-    return saturate(1.0 - 2.5 * occ);
+    return saturate(1.0 - 3.2 * occ);
 }
 
-// Cool-to-warm cosine palette over the orbit trap. Replaces a full HSV sweep, which
-// ran the whole spectrum across a trap range where most of the surface sits in one
-// narrow band, so the bulb read as a single flat hue with a rainbow seam.
 float3 bulbPalette(float t) {
     return max(spPalette(t + PaletteShift,
-                         float3(0.50, 0.44, 0.42),
-                         float3(0.45, 0.42, 0.45),
+                         float3(0.52, 0.40, 0.36),
+                         float3(0.45, 0.36, 0.34),
                          float3(1.0,  1.0,  1.0),
-                         float3(0.00, 0.18, 0.42)), 0.0);
+                         float3(0.02, 0.12, 0.30)), 0.0);
 }
 
 float4 main(PS_INPUT input) : SV_TARGET {
-    // --- Audio modulation ---
-    // Bass warps the bulb exponent (the lobes fold and unfold), mid drives the camera
-    // orbit, beats pull the camera in and flare the glow. AudioAmount 0 = static bulb.
+    // Bass folds the lobes, mid swings the camera, beats pull it in and flare the glow.
     float aBass = BassIn * AudioAmount;
     float aMid  = MidIn  * AudioAmount;
     float aBeat = BeatIn * AudioAmount;
 
-    float   bulbPow   = clamp(BulbPower + aBass * 5.0, 2.0, 20.0);
-    int     deIterVal = DEIter;
-    float   orbitSpd  = OrbitSpeed * (1.0 + aMid * 2.5);
-    float3  glowLin   = spSrgbToLinear(GlowColour.rgb);
+    float pw      = clamp(BulbPower + aBass * 5.0, 2.0, 20.0);
+    int   maxIter = DEIter;
 
-    // Orbiting camera: slow azimuth + gentle elevation bob; beats dolly in.
-    float camAngle  = time * orbitSpd;
-    float camHeight = sin(time * orbitSpd * 0.3) * 0.4;
-    float camDist   = 2.4 - aBeat * 0.55;
-    float3 camPos   = float3(sin(camAngle) * camDist, camHeight, cos(camAngle) * camDist);
-    float3 target   = float3(0.0, 0.0, 0.0);
+    float az   = time * OrbitSpeed + aMid * 0.8;
+    float el   = clamp(radians(CameraTilt) + sin(time * OrbitSpeed * 0.7) * 0.15, -1.45, 1.45);
+    float dist = max(CameraDist - aBeat * 0.35, 1.3);
+    float3 camDir = float3(cos(el) * sin(az), cos(el) * cos(az), sin(el));
+    float3 camPos = camDir * dist;
 
-    float3 fw = normalize(target - camPos);
-    float3 rt = normalize(cross(float3(0.0, 1.0, 0.0), fw));
-    float3 upV = cross(fw, rt);
+    // The bulb's own axis is z, so z is up.
+    float3 fw = -camDir;
+    float3 rt = normalize(cross(fw, float3(0.0, 0.0, 1.0)));
+    float3 up = cross(rt, fw);
 
-    float2 screenUV = (input.uv - 0.5) * float2(resolution.x / resolution.y, 1.0);
-    float3 rayDir   = normalize(screenUV.x * rt + screenUV.y * upV + fw * 1.4);
-    // World width of one pixel at unit distance, from the 1.4 focal length above
-    float  pixelAngle = 1.0 / (1.4 * resolution.y);
+    const float focal = 1.75;
+    float2 scr = spAspectUV(input.uv, videoResolution) * float2(1.0, -1.0);
+    float3 rd  = normalize(scr.x * rt + scr.y * up + fw * focal);
+    float  pixelAngle = 2.0 / (focal * max(videoResolution.y, 1.0));
 
-    float  tRay     = 0.0;
-    float  trap     = 1e10;
-    float  glowAcc  = 0.0;
-    float  glowTrap = 0.0;   // trap value weighted by the energy each step deposited
-    bool   hitBulb  = false;
+    float la = radians(LightAngle), lh = radians(LightHeight);
+    float3 keyDir = normalize((rt * sin(la) - fw * cos(la)) * cos(lh) + up * sin(lh));
+    float3 rimDir = normalize(-keyDir * 0.6 + fw * 0.9 + up * 0.35);
 
-    [loop]
-    for (int s = 0; s < 80; ++s) {
-        float3 pos = camPos + tRay * rayDir;
-        float trapVal;
-        float distEst = deMandelbulb(pos, bulbPow, deIterVal, trapVal);
-        trap = min(trap, trapVal);
+    float3 glowLin  = spSrgbToLinear(GlowColour.rgb);
+    float3 lightLin = spSrgbToLinear(LightColour.rgb);
+    float3 surfLin  = spSrgbToLinear(SurfaceColour.rgb);
 
-        // Volumetric deposit, attenuated with depth so the far side of the bulb does
-        // not out-glow the near side. Unbounded by design; tanh rolls it off.
-        float dep = exp(-tRay * 0.4) * 0.012 / (distEst + 0.014);
-        glowAcc  += dep;
-        glowTrap += dep * trapVal;
+    // The set for power n lies within radius 2^(1/(n-1)); the margin leaves room for glow.
+    float bound = exp2(1.0 / max(pw - 1.0, 1.0)) + 0.8;
+    float b     = dot(camPos, rd);
+    float disc  = b * b - (dot(camPos, camPos) - bound * bound);
 
-        // Fixed, not pixel-scaled: the glow counts march steps, so a looser threshold
-        // on a small render dims the whole bulb
-        if (distEst < 0.0003) { hitBulb = true; break; }
-        if (tRay > 8.0) break;
+    float  glow = 0.0;
+    bool   hit  = false;
+    float3 trap = 1.0;
+    float  t    = 0.0;
 
-        tRay += distEst * 0.7;
+    if (disc > 0.0) {
+        float root = sqrt(disc);
+        float tEnd = -b + root;
+        t = max(-b - root, 0.0);
+        [loop] for (int s = 0; s < 110; ++s) {
+            float d = deMandelbulb(camPos + rd * t, pw, maxIter, trap);
+            if (d < max(pixelAngle * t * 0.6, 0.0002)) { hit = true; break; }
+            float adv = d * 0.7;
+            glow += adv * exp(-d * 11.0);
+            t += adv;
+            if (t > tEnd) break;
+        }
     }
 
-    // Deep space background: a faint vertical gradient, present under the bulb too so
-    // the silhouette sits in something rather than on flat black.
-    float3 col = float3(0.006, 0.010, 0.024) + max(rayDir.y, 0.0) * 0.016;
+    float3 col = glowLin * 0.012 * (1.0 + 0.8 * scr.y);
 
-    if (hitBulb) {
-        float3 hitPos = camPos + tRay * rayDir;
-        float3 nrm    = calcNormal(hitPos, bulbPow, deIterVal, max(pixelAngle * tRay, 0.0002));
+    if (hit) {
+        float3 pos = camPos + rd * t;
+        float3 n   = calcNormal(pos, pw, maxIter, max(pixelAngle * t, 0.0004));
+        if (dot(n, rd) > 0.0) n = normalize(n - rd * dot(n, rd) * 1.01);
 
-        // Key light fixed in world space so the orbiting camera reveals form.
-        float3 lightDir = normalize(float3(0.55, 0.75, -0.35));
-        float  sh   = softShadow(hitPos + nrm * 0.0025, lightDir, bulbPow, deIterVal, 12.0);
-        float  ao   = calcAO(hitPos, nrm, bulbPow, deIterVal);
-        float  diff = saturate(dot(nrm, lightDir));
-        float  fres = pow(1.0 - saturate(dot(nrm, -rayDir)), 4.0);
-        float3 hvec = normalize(lightDir - rayDir);
-        float  spec = pow(saturate(dot(nrm, hvec)), 40.0);
+        float  ao   = calcAO(pos, n, pw, maxIter);
+        float  diff = saturate(dot(n, keyDir));
+        float  sh   = diff > 0.0 ? softShadow(pos + n * max(pixelAngle * t * 2.0, 0.002), keyDir, pw, maxIter) : 0.0;
+        float  rim  = saturate(dot(n, rimDir)) * ao;
+        float  fres = pow(saturate(1.0 + dot(n, rd)), 4.0);
+        float  spec = pow(saturate(dot(n, normalize(keyDir - rd))), 50.0);
 
-        float3 albedo = bulbPalette(frac(trap * 2.0 + time * 0.03)) * glowLin;
+        float3 tint   = bulbPalette(trap.x * 0.9 + trap.y * 0.35);
+        float3 albedo = surfLin * lerp(float3(0.55, 0.55, 0.55), tint, PaletteAmount);
+        albedo *= 0.55 + 0.45 * saturate(trap.z * 6.0);      // creases that fold onto the equator
 
-        col  = albedo * (0.05 + 1.15 * diff * sh) * ao;          // key
-        col += albedo * 0.22 * ao * (0.5 + 0.5 * nrm.y);         // sky fill
-        col += glowLin * spec * sh * 1.4;                        // highlight
-        col += glowLin * fres * 0.4 * ao;                        // rim
+        col  = albedo * lightLin * diff * sh * 3.0;
+        col += albedo * glowLin * (0.05 + 0.10 * saturate(0.5 + 0.5 * dot(n, up))) * ao;
+        col += glowLin * (rim * 0.9 + fres * 0.5 * ao) * (0.4 + albedo);
+        col += lightLin * spec * sh * 0.8;
     }
 
-    // Volumetric halo, coloured by the average trap along the ray so the glow shares
-    // the surface's palette instead of being a flat tint over it.
-    float3 haloCol = bulbPalette(frac(glowTrap / max(glowAcc, 1e-5) * 2.0 + time * 0.03));
-    col += lerp(glowLin, haloCol * glowLin, 0.6) * glowAcc * GlowAmount * (1.0 + aBeat * 1.2);
+    col += glowLin * glow * GlowAmount * (1.0 + aBeat * 1.2) * (hit ? 0.35 : 1.0);
 
     col *= Exposure;
     col *= spVignette(input.uv, VignetteAmt, 0.85);
 
-    // tanh: the volumetric term is unbounded, and it holds the glow colour through
-    // the hot core where ACES would push it to white.
-    col = spLinearToSrgb(spTonemapTanh(col));
+    col = spLinearToSrgb(spTonemapACES(col));
     col = spDither(col, input.pos.xy, 1.0 / 255.0);
-
     return float4(saturate(col), 1.0);
 }

@@ -1,44 +1,42 @@
 /*{
     "SHADER_TYPE": "audio",
-    "DESCRIPTION": "Crystals nucleating at seed points and growing outward under enforced N-fold symmetry: polar coordinates are folded into one sector of 2 pi / N and mirrored before the lattice distance field is built, so the whole frame reads as a single crystallographic habit. Bass drives the growth radius, mid frequencies stretch the lattice spacing as though under acoustic load, and Displace Noise adds phason-like vertex jitter for a quasi-crystal look.",
+    "DESCRIPTION": "A melt freezing into a polycrystal. Crystals nucleate one after another, grow as facets of N-fold symmetry, and stop where they meet, leaving grain boundaries. The lattice inside each grain is built the Fourier way, as a sum of N plane waves, so 8-fold and 12-fold give true quasi-crystals that never repeat, and each grain takes its colour from its orientation as it would between crossed polarisers. Bass pushes the growth front and lights it, mid frequencies strain the lattice spacing, and the spectrum lights the growth rings. Drive stands in for the music when there is none.",
     "INPUTS": [
         {"NAME": "bassLevel",       "LABEL": "Bass",           "TYPE": "audio",  "BAND": "bass"},
         {"NAME": "midLevel",        "LABEL": "Mid",            "TYPE": "audio",  "BAND": "mid"},
         {"NAME": "symmetryOrder",   "LABEL": "Symmetry",       "TYPE": "long",
          "VALUES": [2,3,4,6,8,12], "LABELS": ["2-fold","3-fold","4-fold","6-fold (hex)","8-fold","12-fold"], "DEFAULT": 6},
-        {"NAME": "nucleationRate",  "LABEL": "Nucleation Rate","TYPE": "float",  "MIN": 0.1, "MAX": 4.0,  "DEFAULT": 1.5},
-        {"NAME": "growthSpeed",     "LABEL": "Growth Speed",   "TYPE": "float",  "MIN": 0.1, "MAX": 3.0,  "DEFAULT": 1.0},
-        {"NAME": "maxRadius",       "LABEL": "Max Radius",     "TYPE": "float",  "MIN": 0.1, "MAX": 1.0,  "DEFAULT": 0.45},
-        {"NAME": "latticeSaturation","LABEL": "Saturation",    "TYPE": "float",  "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.8},
-        {"NAME": "displaciveNoise", "LABEL": "Displace Noise", "TYPE": "float",  "MIN": 0.0, "MAX": 0.5,  "DEFAULT": 0.08},
-        {"NAME": "CrystalTint",     "LABEL": "Crystal Tint",   "TYPE": "color",  "DEFAULT": [0.5, 0.8, 1.0, 1.0]},
-        {"NAME": "PaletteShift",    "LABEL": "Palette Shift",  "TYPE": "float",  "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.0},
-        {"NAME": "GlowAmount",      "LABEL": "Facet Glow",     "TYPE": "float",  "MIN": 0.0, "MAX": 3.0,  "DEFAULT": 0.8},
-        {"NAME": "Exposure",        "LABEL": "Exposure",       "TYPE": "float",  "MIN": 0.1, "MAX": 4.0,  "DEFAULT": 1.0},
-        {"NAME": "VignetteAmt",     "LABEL": "Vignette",       "TYPE": "float",  "MIN": 0.0, "MAX": 1.0,  "DEFAULT": 0.3}
+        {"NAME": "nucleationRate",  "LABEL": "Nucleation Rate","TYPE": "float",  "MIN": 0.1, "MAX": 4.0,  "STEP": 0.05, "DEFAULT": 2.0},
+        {"NAME": "growthSpeed",     "LABEL": "Growth Speed",   "TYPE": "float",  "MIN": 0.1, "MAX": 3.0,  "STEP": 0.01, "DEFAULT": 1.0},
+        {"NAME": "maxRadius",       "LABEL": "Max Radius",     "TYPE": "float",  "MIN": 0.1, "MAX": 1.5,  "STEP": 0.01, "DEFAULT": 0.6},
+        {"NAME": "latticeSaturation","LABEL": "Saturation",    "TYPE": "float",  "MIN": 0.0, "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.85},
+        {"NAME": "displaciveNoise", "LABEL": "Displace Noise", "TYPE": "float",  "MIN": 0.0, "MAX": 0.5,  "STEP": 0.01, "DEFAULT": 0.08},
+        {"NAME": "CrystalTint",     "LABEL": "Crystal Tint",   "TYPE": "color",  "DEFAULT": [1.0, 1.0, 1.0, 1.0]},
+        {"NAME": "PaletteShift",    "LABEL": "Palette Shift",  "TYPE": "float",  "MIN": 0.0, "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.0},
+        {"NAME": "GlowAmount",      "LABEL": "Front Glow",     "TYPE": "float",  "MIN": 0.0, "MAX": 3.0,  "STEP": 0.01, "DEFAULT": 0.8},
+        {"NAME": "Exposure",        "LABEL": "Exposure",       "TYPE": "float",  "MIN": 0.1, "MAX": 4.0,  "STEP": 0.01, "DEFAULT": 1.0},
+        {"NAME": "VignetteAmt",     "LABEL": "Vignette",       "TYPE": "float",  "MIN": 0.0, "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.35},
+        {"NAME": "LatticeSize",     "LABEL": "Lattice Spacing","TYPE": "float",  "MIN": 0.01,"MAX": 0.15, "STEP": 0.001,"DEFAULT": 0.034},
+        {"NAME": "LightAngle",      "LABEL": "Light Angle (deg)","TYPE": "float","MIN": 0.0, "MAX": 360.0,"STEP": 1.0,  "DEFAULT": 125.0},
+        {"NAME": "Relief",          "LABEL": "Relief",         "TYPE": "float",  "MIN": 0.0, "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.7},
+        {"NAME": "Drive",           "LABEL": "Drive (no audio)","TYPE": "float", "MIN": 0.0, "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.0},
+        {"NAME": "HeatColour",      "LABEL": "Front Colour",   "TYPE": "color",  "DEFAULT": [1.0, 0.52, 0.16, 1.0]},
+        {"NAME": "MeltColour",      "LABEL": "Melt Colour",    "TYPE": "color",  "DEFAULT": [0.05, 0.07, 0.13, 1.0]},
+        {"NAME": "ZoningAmount",    "LABEL": "Growth Rings",   "TYPE": "float",  "MIN": 0.0, "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.45}
     ]
 }*/
 
-// Fourier crystal growth: audio-driven N-fold crystallographic patterning.
-// Crystals nucleate at seed points and grow outward.  The crystal lattice
-// symmetry is enforced by folding polar coordinates into a fundamental domain
-// (one sector of 2π/N radians, then mirror) before generating the lattice SDF.
-// Bass amplitude drives the crystal growth radius; mid frequency modulates the
-// lattice spacing (simulating elastic distortion under acoustic load).
-// displaciveNoise adds phason-like random displacement to the lattice vertices,
-// replicating the appearance of displacively disordered quasi-crystals.
+// Every crystal measures the plane with its own faceted distance: the largest distance
+// along any of its N growth directions. Subtracting how far the crystal has grown gives
+// the time at which its front arrives, and the earliest arrival owns the pixel. Where two
+// arrive together is the grain boundary, so facets, boundaries and the growth front are
+// all read from the same two numbers.
 //
-// The lattice edge footprint is supplied analytically, never by fwidth. The N-fold
-// fold is discontinuous at every sector boundary and at the mirror line, so a
-// screen-space derivative of anything downstream of it reports those seams as
-// infinitely wide pixels and paints a grey star over the crystal. The fold itself is
-// a rotation plus a reflection, both isometries, so the metric survives it intact and
-// one output pixel is exactly 1/resolution.y in the folded space too.
+// The lattice is a sum of cosines with a known gradient, which gives an exact surface
+// normal and, with the wavelength known, an exact fade where it drops below the pixel.
 //
-// Not done: temporal smoothing of the band values. The bands do jitter frame to
-// frame, but smoothing needs state that survives a frame and there is no
-// previous-frame texture in this pipeline. The growth radius integrates time instead,
-// which absorbs most of the jitter where it would be most visible.
+// The bands are used as they arrive. Smoothing them needs a value that outlives the
+// frame, and nothing here does.
 
 Texture2D videoTexture : register(t0);
 SamplerState videoSampler : register(s0);
@@ -56,171 +54,159 @@ cbuffer Constants : register(b0) {
 
 struct PS_INPUT {
     float4 pos : SV_POSITION;
-    float2 uv  : TEXCOORD0;
+    float2 uv : TEXCOORD0;
 };
 
-float h21(float2 p) {
-    return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
-}
-
-// Cold mineral ramp: deep indigo through cyan to a pale hot white. Replaces a full
-// HSV wheel, which put an arbitrary rainbow across a structure whose colour should
-// read as one material catching light at different angles.
-float3 crystalPalette(float t) {
+float3 grainPalette(float t) {
     return max(spPalette(t + PaletteShift,
-                         float3(0.46, 0.50, 0.56),
-                         float3(0.40, 0.42, 0.44),
+                         float3(0.48, 0.42, 0.50),
+                         float3(0.46, 0.40, 0.44),
                          float3(1.0,  1.0,  1.0),
-                         float3(0.62, 0.44, 0.22)), 0.0);
+                         float3(0.56, 0.36, 0.14)), 0.0);
 }
 
-// Apply N-fold dihedral symmetry: fold angle into fundamental domain [0, π/N]
-float2 nFold(float2 p, int N) {
-    float ang = atan2(p.y, p.x);
-    float r   = length(p);
-    float sector = 3.14159265 * 2.0 / float(N);
-    ang = fmod(ang + 3.14159265 * 2.0, sector);
-    if (ang > sector * 0.5) ang = sector - ang;
-    return float2(cos(ang), sin(ang)) * r;
-}
-
-// 2D hexagonal (triangular) lattice SDF: distance to nearest lattice vertex
-float hexLatticeSDF(float2 p, float scale) {
-    // Hexagonal basis vectors
-    float2 a1 = float2(scale, 0.0);
-    float2 a2 = float2(scale * 0.5, scale * 0.866025);
-    // Express p in fractional lattice coordinates
-    float det = a1.x * a2.y - a1.y * a2.x;
-    float u   = (p.x * a2.y - p.y * a2.x) / det;
-    float v   = (p.y * a1.x - p.x * a1.y) / det;
-    float2 c0 = floor(float2(u, v));
-    // A 2x2 candidate block is not enough on a sheared basis: the true nearest
-    // vertex can sit in the cell behind, so the returned distance jumped by up to a
-    // full lattice spacing along a set of straight lines through the crystal.
-    float  minD = 1e9;
-    [unroll] for (int iy = -1; iy <= 1; iy++) {
-        [unroll] for (int ix = -1; ix <= 1; ix++) {
-            float2 ci = c0 + float2(ix, iy);
-            float2 lp = ci.x * a1 + ci.y * a2;
-            minD = min(minD, length(p - lp));
-        }
-    }
-    return minD;
-}
-
-// Square lattice SDF (for 4-fold, 8-fold)
-float sqLatticeSDF(float2 p, float scale) {
-    float2 fp = frac(p / scale + 0.5) - 0.5;
-    return length(fp) * scale;
+// Distance from the seed measured along the nearest of the N growth directions.
+float facetDistance(float2 p, int n) {
+    if (n == 2) return max(abs(p.x), abs(p.y) * 0.45);    // two-fold habit: a lath
+    float sector = SP_TAU / float(n);
+    float a = atan2(p.y, p.x);
+    a -= sector * round(a / sector);
+    return length(p) * cos(a);
 }
 
 float4 main(PS_INPUT input) : SV_TARGET {
-    float2 uv  = input.uv;
-    float  ar  = resolution.x / resolution.y;
-    float2 p   = (uv - 0.5) * float2(ar, 1.0);
+    float2 p  = spAspectUV(input.uv, videoResolution) * float2(0.5, -0.5);   // y spans one unit
+    float  ar = videoResolution.x / max(videoResolution.y, 1.0);
+    float  px = 1.0 / max(videoResolution.y, 1.0);
 
-    // One output pixel in p units, and therefore in folded-lattice units too.
-    float px = 1.0 / max(resolution.y, 1.0);
+    // Drive supplies a two-bar pulse at 120 bpm at the levels music reaches.
+    float beatT = frac(time * 2.0);
+    float bass  = bassLevel + Drive * 0.28 * exp(-beatT * 5.0);
+    float mid   = midLevel  + Drive * (0.10 + 0.06 * sin(time * 1.7) + 0.05 * exp(-frac(time * 4.0) * 6.0));
 
-    // Audio-driven parameters, boosted for strong reactivity
-    float audioRadius  = bassLevel   * 1.1 + midLevel * 0.45;
-    float latticeScale = 0.04 + midLevel * 0.04;   // spacing modulated by mid
+    // One freezing: grow, hold, melt back, and start again from new seeds. The first is
+    // joined part-way through.
+    float cycle = time * growthSpeed / 36.0 + 0.24;
+    float batch = floor(cycle);
+    float ph    = cycle - batch;
+    float melt  = smoothstep(0.88, 1.0, ph);
+    int   count = clamp((int)round(nucleationRate * 5.0), 1, 20);
 
-    // Crystal growth radius: ramps up once and then holds at maxRadius, pulsed by bass.
-    float growthPhase = saturate(time * growthSpeed * 0.1) * maxRadius;
-    float crystalR    = growthPhase + audioRadius * 0.15;
+    float  best = 1e9, second = 1e9;      // earliest and next arrival
+    float  id = 0.0, grown = 0.0;
+    float2 local = 0.0;
 
-    // Displacive noise perturbation of the sampling position
-    float2 noiseDisp = (noiseTexture.SampleLevel(noiseSampler,
-        uv * 4.0 + float2(time * 0.02, 0), 0).rg * 2.0 - 1.0) * displaciveNoise * 0.1;
+    [loop] for (int i = 0; i < count; ++i) {
+        // A low-discrepancy sequence spaces the seeds out; the hash roughens it.
+        float2 h    = spHash22(float2(float(i) * 3.7 + 11.0, batch * 17.0 + 5.0));
+        float2 seat = frac(float2(0.5, 0.5) + float(i) * float2(0.7548777, 0.5698403) + batch * 0.317);
+        seat = (seat - 0.5 + (h - 0.5) * 0.14) * float2(ar, 1.0) * 1.05;
 
-    float3 tintLin = spSrgbToLinear(CrystalTint.rgb);
+        float turn = h.x * SP_TAU / float(symmetryOrder);
+        float cs = cos(turn), sn = sin(turn);
+        float2 rp = p - seat;
+        rp = float2(rp.x * cs - rp.y * sn, rp.x * sn + rp.y * cs);
 
-    // Melt: a very dark medium with a slow drift, so the crystals grow in something.
-    float melt = noiseTexture.SampleLevel(noiseSampler, p * 1.7 + float2(time * 0.01, 0), 0).r;
-    float3 col = float3(0.002, 0.004, 0.012) * (0.5 + melt * 1.5);
+        float birth = 0.05 + float(i) * 0.36 / float(count);
+        float alive = smoothstep(birth - 0.05, birth, ph) * (1.0 - melt);
+        float size  = maxRadius * saturate((ph - birth) / 0.55);
+        // An unborn or melted seed sits far below the surface, so its glow is gone before
+        // the seeds change places at the end of a freezing.
+        size = size * (1.0 - melt) - 0.6 * (1.0 - alive);
+        size += bass * 0.10 * alive;
 
-    // Multiple nucleation sites
-    int numNuclei = max(1, int(nucleationRate * 3.0));
-    float golden = 0.618034;
-
-    [loop] for (int ni = 0; ni < 9; ni++) {
-        if (ni >= numNuclei) break;
-
-        // Nucleation position (slowly drifting)
-        float phi = frac(float(ni) * golden);
-        float2 nucleus = float2(
-            cos(phi * 6.28318 + time * 0.05) * 0.3,
-            sin(phi * 6.28318 + time * 0.04) * 0.25
-        ) * float2(ar, 1.0);
-
-        // Coordinate relative to this nucleus
-        float2 rp = p - nucleus + noiseDisp;
-
-        // Radial envelope: crystal has grown to crystalR from this nucleus
-        float rad = length(rp);
-        if (rad > (crystalR + 0.05) * ar) continue;   // cull in the same units the envelope uses
-
-        float envelope = smoothstep(crystalR + 0.05, crystalR - 0.05, rad / ar);
-        if (envelope < 0.001) continue;
-
-        // Apply N-fold symmetry
-        float2 fp = nFold(rp, symmetryOrder);
-
-        // Lattice SDF in the symmetric space
-        float lSDF;
-        if (symmetryOrder == 4 || symmetryOrder == 8 || symmetryOrder == 2) {
-            lSDF = sqLatticeSDF(fp, latticeScale);
-        } else {
-            lSDF = hexLatticeSDF(fp, latticeScale);
-        }
-
-        // Crystal facets: narrow ridges at lattice vertex distances, filtered over
-        // the analytic pixel footprint so they hold their width as the lattice
-        // spacing shrinks under a loud mid band.
-        float facetR = latticeScale * 0.3;
-        float facet  = 1.0 - smoothstep(facetR - px, facetR + px, lSDF);
-
-        // Diffraction rings between the vertices: a second, finer scale of structure
-        // over what would otherwise be flat gaps. Band-limited, so once the ring
-        // spacing drops below a pixel they average to flat instead of aliasing.
-        float ringPhase = SP_TAU * lSDF / max(latticeScale, 1e-4) * 3.0;
-        float ringW     = SP_TAU * 3.0 / max(latticeScale, 1e-4) * px;
-        float ring      = 0.5 + 0.5 * spBandLimitedCos(ringPhase, ringW);
-
-        // Colour: hue from angle within the crystal, saturation from audio
-        float ang0 = atan2(fp.y, fp.x) / (3.14159 * 2.0) + 0.5;
-        float hue  = frac(ang0 + float(ni) * golden + time * 0.04);
-        float sat  = latticeSaturation * (0.4 + bassLevel * 1.1);
-        float3 base = lerp(float3(1.0, 1.0, 1.0), crystalPalette(hue), saturate(sat));
-
-        float bri = (facet * (0.6 + 0.4 * ring) + ring * 0.06)
-                  * envelope * (0.3 + midLevel * 1.8) * (1.0 + bassLevel * 1.5);
-
-        // Inverse-distance core at each lattice vertex. A vertex is a point source;
-        // bounding it with a smoothstep capped every one of them at the same
-        // brightness, which is why the lattice read as printed dots rather than light.
-        float core = GlowAmount * 0.10 * facetR / max(lSDF, facetR * 0.3) * envelope;
-
-        col += (base * bri + lerp(base, float3(1.0, 1.0, 1.0), 0.5) * core)
-             * lerp(float3(1.0, 1.0, 1.0), tintLin * 2.0, 0.5);
+        float d = facetDistance(rp, symmetryOrder) - size;
+        if (d < best) { second = best; best = d; id = float(i) + h.y; local = rp; grown = size; }
+        else          { second = min(second, d); }
     }
 
-    // Spectrum halo: ring glow at current growth radius coloured by spectrum bin
-    float  rr       = length(p) / ar;
-    float  specFreq = frac(rr / maxRadius * 0.5 + time * growthSpeed * 0.02);
-    float  specVal  = spectrumTexture.Sample(videoSampler, float2(specFreq, 0.5)).r;
-    float  haloW    = 0.05;
-    float  haloR    = specVal * (1.0 + bassLevel * 2.0) * haloW / max(abs(rr - crystalR), haloW * 0.3);
-    col += crystalPalette(frac(atan2(p.y, p.x) / 6.28318 + 0.5)) * haloR * 0.12 * GlowAmount;
+    // --- Lattice of the owning grain ---
+    float spacing = LatticeSize * (1.0 + mid * 0.9);
+    int   waves   = symmetryOrder == 3 ? 3 : max(symmetryOrder >> 1, 2);
+    float stepA   = symmetryOrder == 2 ? SP_PI * 0.5 : SP_TAU / float(symmetryOrder);
+    float field = 0.0, amp = 0.0;
+    float2 grad = 0.0;
+    [loop] for (int j = 0; j < waves; ++j) {
+        float  a   = stepA * float(j);
+        float2 dir = float2(cos(a), sin(a));
+        float  k   = SP_TAU / spacing * (symmetryOrder == 2 && j == 1 ? 0.5 : 1.0);
+        // Displacement is a slow drift in the phase of each wave: atoms leave their sites
+        // while the diffraction order survives.
+        float  slip = (noiseTexture.SampleLevel(noiseSampler, p * 0.55 + float2(j, j * 3) * 0.23 + time * 0.004, 0).r - 0.5)
+                    * displaciveNoise * 22.0;
+        // Three waves with no phase between them would make the 6-fold pattern.
+        float  phase = dot(local, dir) * k + slip + (symmetryOrder == 3 ? SP_PI / 6.0 : 0.0);
+        field += spBandLimitedCos(phase, k * px * 1.2);
+        grad  -= dir * sin(phase);
+        amp   += 1.0;
+    }
+    field /= amp;
+    grad  /= amp;
+    float fine = smoothstep(2.0, 5.0, spacing / px);       // relief needs pixels to live in
+
+    float atom = smoothstep(0.05, 0.85, field);
+    // Bring the gradient back out of the grain's own frame before lighting it.
+    float turn0 = (spHash22(float2(floor(id) * 3.7 + 11.0, batch * 17.0 + 5.0)).x) * SP_TAU / float(symmetryOrder);
+    float c0 = cos(turn0), s0 = sin(turn0);
+    float2 g = float2(grad.x * c0 + grad.y * s0, -grad.x * s0 + grad.y * c0);
+
+    float  la  = radians(LightAngle);
+    float3 L   = normalize(float3(cos(la), sin(la), 0.85));
+    float3 nrm = normalize(float3(-g * 1.6 * Relief * fine, 1.0));
+    float  diff = saturate(dot(nrm, L)) / 0.65;
+    float  spec = pow(saturate(dot(nrm, normalize(L + float3(0.0, 0.0, 1.0)))), 40.0);
+
+    // --- Grain colour ---
+    // Each grain tilts its own way, so each catches the light at its own strength.
+    float  tilt   = frac(id * 7.77);
+    float  hue    = frac(floor(id) * 0.381966 + batch * 0.21) * 0.8;
+    float  depth  = saturate((best + grown) / max(grown, 1e-3));           // 0 at the seed, 1 at the front
+    float3 tintLin = spSrgbToLinear(CrystalTint.rgb);
+    float3 grain  = grainPalette(hue + field * 0.07 + depth * 0.10 + time * 0.006);
+    grain = lerp(spLuma(grain).xxx, grain, latticeSaturation) * tintLin;
+
+    // Growth rings: composition bands laid down as the front moved out, parallel to the
+    // facets that made them.
+    float ringP = (best + grown) / max(LatticeSize * 1.9, 1e-4) * SP_TAU;
+    float ring  = 0.5 + 0.5 * spBandLimitedCos(ringP, SP_TAU * px / max(LatticeSize * 1.9, 1e-4));
+
+    float bin   = saturate(depth * 0.35 + 0.004);
+    float specV = spectrumTexture.SampleLevel(videoSampler, float2(bin, 0.5), 0).r
+                + Drive * 0.35 * exp(-depth * 4.0) * exp(-beatT * 3.0);
+
+    float3 solid = grain * (0.10 + 0.90 * atom) * lerp(1.0, diff, Relief)
+                 * lerp(0.55, 1.35, tilt)
+                 * lerp(1.0, 0.35 + 0.95 * ring, ZoningAmount);
+    solid += (0.35 + 0.65 * grain) * spec * Relief * fine * (0.25 + 0.5 * tilt);
+    solid += grain * atom * min(specV, 1.5) * 1.4;
+
+    // --- Boundaries, front and melt ---
+    float edge   = (second - best) * 0.5;
+    float groove = smoothstep(0.0, max(px * 2.2, LatticeSize * 0.16), edge);
+    solid *= 0.12 + 0.88 * groove;
+    float lip = exp(-abs(edge - LatticeSize * 0.22) / max(LatticeSize * 0.06, px));
+    solid += grain * lip * 0.35;
+
+    float swirl = noiseTexture.SampleLevel(noiseSampler, p * 0.45 + float2(time * 0.006, -time * 0.004), 0).r;
+    float curl  = noiseTexture.SampleLevel(noiseSampler, p * 0.9 + swirl * 0.35, 0).r;
+    float3 heatLin = spSrgbToLinear(HeatColour.rgb);
+    float3 liquid  = spSrgbToLinear(MeltColour.rgb) * (0.45 + 1.4 * curl);
+
+    // Freezing gives off heat, so the melt beside a front is the brightest part of it.
+    float ahead = max(best, 0.0);
+    float hot   = 0.55 + bass * 5.0;
+    liquid += heatLin * GlowAmount * hot * (0.55 * exp(-ahead * 26.0) + 0.14 * exp(-ahead * 6.0)) * (0.7 + 0.6 * curl);
+
+    float solidity = saturate(0.5 - best / px * 0.7);
+    float3 col = lerp(liquid, solid, solidity);
+    float seam = 0.0035 / (abs(best) + 0.0035);
+    col += heatLin * seam * seam * GlowAmount * hot * 1.6;
+    col += heatLin * exp(-max(-best, 0.0) * 30.0) * solidity * GlowAmount * hot * 0.18;
 
     col *= Exposure;
-    col *= spVignette(uv, VignetteAmt, 0.85);
+    col *= spVignette(input.uv, VignetteAmt, 0.85);
 
-    // tanh: the vertex cores and the halo are unbounded, and it keeps the tint through
-    // the hot centres where ACES would push them to white.
     col = spLinearToSrgb(spTonemapTanh(col));
     col = spDither(col, input.pos.xy, 1.0 / 255.0);
-
     return float4(saturate(col), 1.0);
 }

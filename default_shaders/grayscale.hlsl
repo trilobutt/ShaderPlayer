@@ -1,13 +1,14 @@
 /*{
     "SHADER_TYPE": "video",
-    "DESCRIPTION": "Monochrome conversion with a choice of weighting. Linear Y linearises first and takes Rec.709 luminance, which is photometrically correct: a saturated blue and the grey of matching brightness land on the same value. Luma Y' uses Rec.601 coefficients on the gamma-encoded signal, wrong as physics but the look broadcast monochrome actually had. Contrast is a gamma about middle grey and Tint multiplies the result in linear light.",
+    "DESCRIPTION": "Monochrome conversion with a choice of weighting. Linear Y linearises first and takes Rec.709 luminance, which is photometrically correct: a saturated blue and the grey of matching brightness land on the same value. Luma Y' uses Rec.601 coefficients on the gamma-encoded signal, wrong as physics but the look broadcast monochrome actually had. Red Filter darkens skies and foliage and lifts skin as a red filter over panchromatic film does, Green Filter separates foliage, and Orthochromatic is blind to red like early film stock. Contrast is a power curve about middle grey and Tint multiplies the result in linear light.",
     "INPUTS": [
         {"NAME": "Blend",  "LABEL": "Blend",  "TYPE": "float",
-         "MIN": 0.0, "MAX": 1.0, "DEFAULT": 1.0},
+         "MIN": 0.0, "MAX": 1.0, "STEP": 0.01, "DEFAULT": 1.0},
         {"NAME": "Weighting", "LABEL": "Weighting", "TYPE": "long",
-         "VALUES": [0, 1], "LABELS": ["Linear Y (Rec.709)", "Luma Y' (Rec.601)"], "DEFAULT": 0},
+         "VALUES": [0, 1, 2, 3, 4],
+         "LABELS": ["Linear Y (Rec.709)", "Luma Y' (Rec.601)", "Red Filter", "Green Filter", "Orthochromatic"], "DEFAULT": 0},
         {"NAME": "Contrast", "LABEL": "Contrast", "TYPE": "float",
-         "MIN": 0.5, "MAX": 2.0, "DEFAULT": 1.0},
+         "MIN": 0.5, "MAX": 2.0, "STEP": 0.01, "DEFAULT": 1.0},
         {"NAME": "Tint",   "LABEL": "Tint",   "TYPE": "color",
          "DEFAULT": [1.0, 1.0, 1.0, 1.0]}
     ]
@@ -22,6 +23,9 @@
 //   Luma Y'   - Rec.601 coefficients on the gamma-encoded signal. Wrong as
 //               physics, but it is what SD video hardware did, so it is the
 //               look people recognise from broadcast monochrome.
+//   Red Filter, Green Filter, Orthochromatic - weighted sums of the linear
+//               channels, each set summing to 1 so a neutral grey keeps its value
+//               whichever weighting is chosen.
 // Contrast: gamma about middle grey, applied to the mono signal only.
 // Tint: multiplies the grey, in linear light.
 
@@ -55,7 +59,11 @@ float4 main(PS_INPUT input) : SV_TARGET {
         float y = dot(col.rgb, float3(0.299, 0.587, 0.114));
         grey = spSrgbToLinear(float3(y, y, y));
     } else {
-        grey = spLuma(lin).xxx;
+        float3 w = float3(0.2126, 0.7152, 0.0722);
+        if (Weighting == 2)      w = float3(0.90, 0.10, 0.00);
+        else if (Weighting == 3) w = float3(0.12, 0.83, 0.05);
+        else if (Weighting == 4) w = float3(0.00, 0.42, 0.58);
+        grey = dot(lin, w).xxx;
     }
 
     // Contrast about 0.18 (middle grey in linear light), not about 0.5. Pivoting
@@ -71,8 +79,8 @@ float4 main(PS_INPUT input) : SV_TARGET {
 
     // No tonemap: nothing here can exceed the input range except Tint and
     // Contrast, and a monochrome conversion is expected to be a pass-through of
-    // the source's own grade rather than a re-grade of it. Clamp is the honest
-    // behaviour for the two controls that can overshoot.
+    // the source's own grade rather than a re-grade of it. The clamp is
+    // for the two controls that can overshoot.
     float3 outCol = spLinearToSrgb(saturate(outLin));
 
     // The linear round-trip quantises hardest in the shadows, where the encode

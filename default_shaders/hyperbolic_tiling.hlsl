@@ -1,40 +1,41 @@
 /*{
   "SHADER_TYPE": "generative",
-  "DESCRIPTION": "The hyperbolic plane in the conformal Poincare disc model, tiled by any valid {p, q} Schlaefli symbol with (p-2)(q-2) > 4, so tiles shrink without limit toward the ideal boundary while every angle stays true. Animated Mobius transformations drift the tiling across the plane, cells are two-coloured by parity, and the edges are drawn as geodesics.",
+  "DESCRIPTION": "The hyperbolic plane in the conformal Poincare disc model, tiled by regular p-gons meeting q to a vertex, so tiles shrink without limit toward the rim while every angle stays true. Two geodesics leave the middle of every side at the Star Angle and lock into interlaced stars, the construction used for Islamic geometric ornament. The view drifts across the plane by Mobius translation. A pair that cannot close up in hyperbolic space, such as {4,4}, is raised to the smallest q that can.",
   "INPUTS": [
-    { "NAME": "SchlaefliP",  "TYPE": "long",  "VALUES": [3,4,5,6,7,8], "LABELS": ["3","4","5","6","7","8"], "DEFAULT": 5, "LABEL": "p (polygon sides)" },
+    { "NAME": "SchlaefliP",  "TYPE": "long",  "VALUES": [3,4,5,6,7,8], "LABELS": ["3","4","5","6","7","8"], "DEFAULT": 6, "LABEL": "p (polygon sides)" },
     { "NAME": "SchlaefliQ",  "TYPE": "long",  "VALUES": [3,4,5,6,7,8], "LABELS": ["3","4","5","6","7","8"], "DEFAULT": 4, "LABEL": "q (polygons/vertex)" },
-    { "NAME": "MobiusSpeed", "TYPE": "float", "MIN": 0.0,  "MAX": 3.0, "DEFAULT": 0.06,         "LABEL": "Möbius Drift Speed" },
-    { "NAME": "EdgeWidth",   "TYPE": "float", "MIN": 0.001,"MAX": 0.03,"DEFAULT": 0.006,        "LABEL": "Edge Width" },
-    { "NAME": "TileColourA", "TYPE": "color",                           "DEFAULT": [0.15,0.35,0.75,1], "LABEL": "Tile Colour A" },
-    { "NAME": "TileColourB", "TYPE": "color",                           "DEFAULT": [0.75,0.18,0.18,1], "LABEL": "Tile Colour B" },
-    { "NAME": "FillFrame",   "TYPE": "bool",  "DEFAULT": 1.0, "LABEL": "Fill Frame" },
-    { "NAME": "DiscScale",   "TYPE": "float", "MIN": 0.25, "MAX": 3.0, "DEFAULT": 1.0, "LABEL": "Disc Scale" },
-    { "NAME": "EdgeGlow",    "TYPE": "float", "MIN": 0.0,  "MAX": 3.0, "DEFAULT": 0.4, "LABEL": "Edge Glow" },
-    { "NAME": "Exposure",    "TYPE": "float", "MIN": 0.1,  "MAX": 4.0, "DEFAULT": 1.0, "LABEL": "Exposure" },
-    { "NAME": "VignetteAmt", "TYPE": "float", "MIN": 0.0,  "MAX": 1.0, "DEFAULT": 0.25,"LABEL": "Vignette" },
-    { "NAME": "AudioAmount", "TYPE": "float", "MIN": 0.0,  "MAX": 1.0, "DEFAULT": 1.0, "LABEL": "Audio Amount" },
+    { "NAME": "MobiusSpeed", "TYPE": "float", "MIN": 0.0,  "MAX": 3.0, "STEP": 0.01, "DEFAULT": 0.12,  "LABEL": "Mobius Drift Speed" },
+    { "NAME": "EdgeWidth",   "TYPE": "float", "MIN": 0.001,"MAX": 0.1, "STEP": 0.001,"DEFAULT": 0.022, "LABEL": "Edge Width" },
+    { "NAME": "TileColourA", "TYPE": "color",                           "DEFAULT": [0.04,0.22,0.52,1], "LABEL": "Tile Colour A" },
+    { "NAME": "TileColourB", "TYPE": "color",                           "DEFAULT": [0.62,0.07,0.10,1], "LABEL": "Tile Colour B" },
+    { "NAME": "FillFrame",   "TYPE": "bool",  "DEFAULT": true, "LABEL": "Fill Frame" },
+    { "NAME": "DiscScale",   "TYPE": "float", "MIN": 0.25, "MAX": 3.0, "STEP": 0.01, "DEFAULT": 0.94, "LABEL": "Disc Scale" },
+    { "NAME": "EdgeGlow",    "TYPE": "float", "MIN": 0.0,  "MAX": 3.0, "STEP": 0.01, "DEFAULT": 0.35, "LABEL": "Edge Glow" },
+    { "NAME": "Exposure",    "TYPE": "float", "MIN": 0.1,  "MAX": 4.0, "STEP": 0.01, "DEFAULT": 1.0,  "LABEL": "Exposure" },
+    { "NAME": "VignetteAmt", "TYPE": "float", "MIN": 0.0,  "MAX": 1.0, "STEP": 0.01, "DEFAULT": 0.35, "LABEL": "Vignette" },
+    { "NAME": "AudioAmount", "TYPE": "float", "MIN": 0.0,  "MAX": 1.0, "STEP": 0.01, "DEFAULT": 1.0,  "LABEL": "Audio Amount" },
     { "NAME": "BassIn",      "TYPE": "audio", "BAND": "bass", "LABEL": "Bass" },
     { "NAME": "HighIn",      "TYPE": "audio", "BAND": "high", "LABEL": "Treble" },
-    { "NAME": "BeatIn",      "TYPE": "audio", "BAND": "beat", "LABEL": "Beat" }
+    { "NAME": "BeatIn",      "TYPE": "audio", "BAND": "beat", "LABEL": "Beat" },
+    { "NAME": "StarAngle",   "TYPE": "float", "MIN": 0.0,  "MAX": 85.0,"STEP": 0.5,  "DEFAULT": 58.0, "LABEL": "Star Angle (deg)" },
+    { "NAME": "DomeLight",   "TYPE": "float", "MIN": 0.0,  "MAX": 1.0, "STEP": 0.01, "DEFAULT": 0.7,  "LABEL": "Dome Lighting" },
+    { "NAME": "EdgeColour",  "TYPE": "color",                           "DEFAULT": [1.0,0.78,0.42,1],  "LABEL": "Edge Colour" },
+    { "NAME": "GroundColour","TYPE": "color",                           "DEFAULT": [0.93,0.86,0.70,1], "LABEL": "Ground Colour" },
+    { "NAME": "LightAngle",  "TYPE": "float", "MIN": 0.0,  "MAX": 360.0,"STEP": 1.0, "DEFAULT": 135.0,"LABEL": "Light Angle (deg)" },
+    { "NAME": "DriftRadius", "TYPE": "float", "MIN": 0.0,  "MAX": 0.9, "STEP": 0.01, "DEFAULT": 0.3,  "LABEL": "Drift Radius" }
   ]
 }*/
 
-// Conformal Poincaré disc model of the hyperbolic plane.
-// Tiles any valid {p, q} Schläfli symbol with (p-2)(q-2) > 4.
-// Animated Möbius transformations drift the tiling through H².
-// Cells are two-coloured by parity; edges drawn as geodesics.
+// Every point is folded by reflections into one right triangle with angles pi/p, pi/q
+// and pi/2: the centre of a polygon, a vertex, and the middle of a side. Everything drawn
+// is drawn once, in that triangle, and the reflections repeat it over the plane.
 //
-// Filtering note. Toward the ideal boundary the tiles shrink without limit, so
-// there is always a radius past which a pixel covers many of them. fwidth() is
-// useless here: the fold loop is data-dependent, and at a fold boundary the
-// derivative of anything derived from z is a discontinuity, not a footprint. The
-// footprint is instead carried analytically. A pixel has a fixed Euclidean size
-// in the disc before folding; converting it once to the hyperbolic metric
-// (ds = 2|dz|/(1-|z|^2)) gives a quantity that every subsequent Möbius map,
-// rotation and reflection preserves exactly, because they are all isometries of
-// H^2. Converting back at the folded point gives the true local footprint, which
-// then band-limits both the edge lines and the two-colour parity.
+// Filtering. Toward the rim there is always a radius past which a pixel covers many
+// tiles, and at a fold the screen-space derivative of anything derived from z is a jump
+// and not a footprint. The footprint is therefore carried analytically: a pixel's size
+// in the hyperbolic metric (ds = 2|dz| / (1 - |z|^2)) is untouched by every reflection
+// and translation that follows, because they are all isometries of the plane. Distances
+// to the lines are measured in the same metric, so the two compare directly.
 
 Texture2D videoTexture : register(t0);
 SamplerState videoSampler : register(s0);
@@ -52,184 +53,161 @@ cbuffer Constants : register(b0) {
 
 struct PS_INPUT {
     float4 pos : SV_POSITION;
-    float2 uv  : TEXCOORD0;
+    float2 uv : TEXCOORD0;
 };
 
-#define PI 3.14159265358979
-#define MAX_ITER 40
-
-// Complex multiply: a * b
 float2 cmul(float2 a, float2 b) {
-    return float2(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x);
+    return float2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x);
 }
 
-// Möbius transformation: z → (z - w) / (1 - conj(w)*z)
-// Maps the Poincaré disc to itself, moving w to the origin.
+// Translation of the disc that carries w to the origin.
 float2 mobius(float2 z, float2 w) {
-    float2 num = z - w;
     float2 den = float2(1.0, 0.0) - cmul(float2(w.x, -w.y), z);
-    float  d2  = dot(den, den);
-    return cmul(num, float2(den.x, -den.y)) / max(d2, 1e-9);
+    return cmul(z - w, float2(den.x, -den.y)) / max(dot(den, den), 1e-9);
 }
 
-// Geodesic reflection of z across the geodesic that bisects p and q in the disc.
-// For the fundamental domain construction we need reflection across a side
-// of the fundamental polygon. We use the standard construction:
-// reflect across the real axis: conj(z)
-float2 reflectReal(float2 z) { return float2(z.x, -z.y); }
+float asinhPos(float s) { return log(s + sqrt(s * s + 1.0)); }
 
-// Rotation by angle a.
-float2 rot2(float2 z, float a) {
-    return float2(z.x * cos(a) - z.y * sin(a),
-                  z.x * sin(a) + z.y * cos(a));
-}
-
-// Centre of the fundamental {p,q} polygon in the Poincaré disc.
-// r = tanh(acosh( cos(PI/q) / sin(PI/p) ) / 2)
-float fundamentalR(int p, int q) {
-    float sp = sin(PI / float(p));
-    float cq = cos(PI / float(q));
-    // inradius of the fundamental domain
-    float cosA = cq / sp;
-    if (cosA <= 1.0) cosA = 1.001;
-    float acoshVal = log(cosA + sqrt(cosA * cosA - 1.0));
-    return spTanh1(acoshVal * 0.5);
+// Coverage of a line of half-width w at distance d, over a footprint f. Energy is kept
+// when the line is thinner than the pixel, so lines dim into the crowd instead of
+// thickening it.
+float lineCover(float d, float w, float f) {
+    float h = max(f, 1e-6);
+    return saturate((w - d) / h + 0.5) * saturate(2.0 * w / h);
 }
 
 float4 main(PS_INPUT input) : SV_TARGET {
-    float2 uv = input.uv;
-
-    // --- Audio modulation ---
-    // Bass pumps the disc scale and pushes the Mobius drift out toward the ideal
-    // boundary (tiles rush past), treble thickens the geodesic edges, beats brighten
-    // the tiles and flare the glow. The band values themselves sit around 0.01-0.3
-    // on music, so every coefficient here is scaled for that range rather than for
-    // a nominal 0-1 signal.
     float aBass = BassIn * AudioAmount;
     float aHigh = HighIn * AudioAmount;
     float aBeat = BeatIn * AudioAmount;
 
-    // Map UV to the unit disc, corrected for aspect.
-    float aspect = resolution.x / resolution.y;
-    float2 z = (uv - 0.5) * 2.0;
-    z.x *= aspect;
+    // Bass swells the disc; treble thickens the lines; beats flare them.
+    float  discZoom = max(DiscScale, 0.01) * (1.0 + aBass * 0.5);
+    float2 z0   = spAspectUV(input.uv, videoResolution) / discZoom;
+    z0.y = -z0.y;
+    float  pix  = 2.0 / (max(videoResolution.y, 1.0) * discZoom);
+    float  r0   = length(z0);
 
-    // Bass expands the disc, so the whole tiling breathes with the low end.
-    float discZoom = max(DiscScale, 0.01) * (1.0 + aBass * 1.5);
-    z /= discZoom;
+    // Inversion in the unit circle carries the outside of the disc onto the inside, so
+    // the tiling can go on past the rim as a reflection.
+    float2 z = z0;
+    bool outside = r0 > 1.0;
+    if (outside) {
+        z   /= r0 * r0;
+        pix /= r0 * r0;
+    }
+    z *= min(1.0, 0.99995 / max(length(z), 1e-6));
 
-    // Euclidean size of one pixel in disc coordinates. Both axes scale by
-    // 2/(resolution.y * discZoom) after the aspect correction, so it is a scalar.
-    float pixEuclid = 2.0 / (resolution.y * discZoom);
+    // Footprint in the hyperbolic metric, with the rim held a pixel away.
+    float foot = 2.0 * pix / max(1.0 - dot(z, z), pix);
 
-    float rSq = dot(z, z);
-    if (FillFrame) {
-        // Inversion in the unit circle, z -> z/|z|^2, maps the exterior of the Poincare
-        // disc conformally onto its interior. The tiling therefore continues past the
-        // disc boundary as a mirrored copy and fills the frame, instead of leaving the
-        // flat surround that made the effect read as a circle on a background.
-        if (rSq > 1.0) {
-            z         /= rSq;
-            pixEuclid /= rSq;   // |d(z/|z|^2)/dz| = 1/|z|^2
-            rSq        = dot(z, z);
-        }
-        // Keep strictly inside the disc: the folding loop below is only defined there.
-        if (rSq >= 0.9975) {
-            float k    = sqrt(0.9975 / rSq);
-            z         *= k;
-            pixEuclid *= k;
-            rSq        = 0.9975;
-        }
-    } else if (rSq >= 0.998) {
-        // Points outside the disc are outside hyperbolic space.
-        return float4(0.02, 0.02, 0.02, 1.0);
+    float driftA = time * MobiusSpeed;
+    float driftR = min(DriftRadius * (0.75 + 0.25 * sin(driftA * 0.37)) * (1.0 + aBeat * 0.25), 0.92);
+    z = mobius(z, float2(cos(driftA), sin(driftA)) * driftR);
+
+    // The mirror carrying the polygon's side is a circle that meets the rim at right
+    // angles, centred on the x axis at c with radius rho.
+    int   p    = SchlaefliP;
+    int   q    = max(SchlaefliQ, (int)((2u * (uint)p) / (uint)(p - 2)) + 1);
+    float sp   = sin(SP_PI / float(p));
+    float cq   = cos(SP_PI / float(q));
+    float k    = 1.0 / sqrt(max(cq * cq - sp * sp, 1e-6));
+    float c    = cq * k;
+    float rho  = sp * k;
+    float wedge = SP_TAU / float(p);
+
+    int sides = 0;   // polygon sides crossed
+    int flips = 0;   // all reflections
+    [loop] for (int i = 0; i < 48; ++i) {
+        float a = atan2(z.y, z.x);
+        a -= wedge * round(a / wedge);
+        if (a < 0.0) { a = -a; flips++; }
+        z = length(z) * float2(cos(a), sin(a));
+
+        float2 v  = z - float2(c, 0.0);
+        float  v2 = dot(v, v);
+        if (v2 >= rho * rho) break;
+        z = float2(c, 0.0) + v * (rho * rho / max(v2, 1e-9));
+        sides++;
+        flips++;
     }
 
-    // Hyperbolic footprint. Invariant under everything that follows.
-    float hypFoot = 2.0 * pixEuclid / max(1.0 - rSq, 1e-6);
+    float  inner = max(1.0 - dot(z, z), 1e-6);
+    float2 vc    = z - float2(c, 0.0);
+    float  dSide = asinhPos(max(dot(vc, vc) - rho * rho, 0.0) / (rho * inner));
 
-    // Animated Möbius drift: a point orbiting near the disc centre.
-    float driftAngle = time * MobiusSpeed;
-    float driftR     = (0.15 + 0.12 * sin(time * MobiusSpeed * 0.37))
-                     * (1.0 + aBass * 5.0 + aBeat * 3.0);
-    driftR           = min(driftR, 0.92);
-    float2 driftPt   = float2(cos(driftAngle), sin(driftAngle)) * driftR;
-    z = mobius(z, driftPt);
+    // The star line: a geodesic through the middle of the side. Moving that point to the
+    // origin turns it into a straight line, and its distance into a cross product.
+    float2 zm = mobius(z, float2(c - rho, 0.0));
+    float  ca = radians(StarAngle);
+    float  sd = 2.0 * (zm.x * cos(ca) + zm.y * sin(ca)) / max(1.0 - dot(zm, zm), 1e-6);
+    float  dStar = asinhPos(abs(sd));
 
-    // Fold the point into the fundamental domain of the {p,q} tiling.
-    // We track parity to two-colour cells.
-    int parity   = 0;
-    float fp     = float(SchlaefliP);
-    float fq     = float(SchlaefliQ);
-    float polyR  = fundamentalR(SchlaefliP, SchlaefliQ);
-    float rotAng = 2.0 * PI / fp;
+    // Polygons take two alternating colours only where an even number meet at each
+    // vertex. With q odd no such colouring exists, and the mirror triangles alternate.
+    float3 colA = spSrgbToLinear(TileColourA.rgb);
+    float3 colB = spSrgbToLinear(TileColourB.rgb);
+    float3 colG = spSrgbToLinear(GroundColour.rgb);
+    float3 colE = spSrgbToLinear(EdgeColour.rgb);
+    int    odd  = ((q & 1) == 0 ? sides : flips) & 1;
+    float3 tile = odd == 0 ? colA : colB;
 
-    [loop]
-    for (int iter = 0; iter < MAX_ITER; ++iter) {
-        float2 centre = float2(polyR, 0.0);
-        float2 zr     = mobius(z, centre);
+    // Enamel: the glaze pools dark against the metal and thins toward the middle.
+    float  inStar = StarAngle > 0.0 ? saturate(0.5 - sd / max(foot, 1e-6)) : 1.0;
+    float  dNear  = StarAngle > 0.0 ? min(dSide, dStar) : dSide;
+    float  pool   = 0.45 + 0.75 * (1.0 - exp(-dNear * 5.0));
+    float3 col    = lerp(colG, tile, inStar) * pool;
 
-        float ang     = atan2(zr.y, zr.x);
-        float sectorF = floor((ang + PI) / rotAng);
+    // Once a pixel spans a tile, the only honest colour is the mean of the lot.
+    float  size  = asinhPos(1.0 / rho);
+    float  crowd = smoothstep(0.35, 1.4, foot / size);
+    float3 mean  = lerp((colA + colB) * 0.5, colG, StarAngle > 0.0 ? 0.35 : 0.0) * 0.6;
+    col = lerp(col, mean, crowd);
 
-        // Each sector step crosses a polygon edge, so odd crossings flip parity.
-        parity ^= (int(abs(sectorF)) & 1);
+    float w     = EdgeWidth * 2.0 * (1.0 + aHigh * 4.0);
+    float sideW = StarAngle > 0.0 ? w * 0.45 : w;
+    float cover = max(lineCover(dSide, sideW, foot),
+                      StarAngle > 0.0 ? lineCover(dStar, w, foot) : 0.0);
+    // Rounded metal: bright along the crown, falling away to the shoulders.
+    float  crown = StarAngle > 0.0 ? min(dSide / sideW, dStar / w) : dSide / sideW;
+    float3 metal = colE * (0.35 + 1.1 * exp(-crown * crown * 2.5));
+    col = lerp(col, metal, cover * (1.0 - crowd * 0.7));
 
-        float rotBack = -sectorF * rotAng;
-        float2 zRot = rot2(zr, rotBack);
-        float2 zOut = mobius(zRot, float2(-polyR, 0.0));
+    float glowW = w * 0.8;
+    float glow  = glowW * glowW / (dNear * dNear + glowW * glowW + foot * foot);
+    col += colE * glow * EdgeGlow * (0.35 + aBeat * 1.2) * (1.0 - crowd);
 
-        // Relaxed tolerance so convergence fires reliably.
-        if (abs(zOut.y) < 0.002 && zOut.x < polyR * 1.05) break;
+    // The disc is lit as a dome of glazed tile. Outside it the same light falls on the
+    // reflection in the rim, so it is dimmed to keep the dome in front.
+    float2 lightXY = float2(cos(radians(LightAngle)), sin(radians(LightAngle)));
+    float3 L = normalize(float3(lightXY, 0.9));
+    float2 zd = outside ? z0 / (r0 * r0) : z0;
+    float  rd = min(dot(zd, zd), 1.0);
+    float3 n  = float3(zd, sqrt(1.0 - rd) + 0.15);
+    n = normalize(n);
+    float diff = saturate(dot(n, L));
+    float3 h   = normalize(L + float3(0.0, 0.0, 1.0));
+    float spec = pow(saturate(dot(n, h)), 60.0);
+    float lit  = 0.18 + 1.25 * diff;
+    if (outside) { lit = 0.28; spec = 0.0; }
+    col  = lerp(col, col * lit, DomeLight);
+    col += spec * 0.55 * DomeLight;
+    // Contact shadow where the dome meets the ground.
+    if (outside) col *= lerp(1.0, saturate(0.25 + (r0 - 1.0) * 3.0), DomeLight);
 
-        // Reflect across real axis; each reflection also flips parity.
-        float2 zRef = reflectReal(zOut);
-        parity = 1 - parity;
-        z = zRef;
-
-        if (dot(z, z) >= 0.9998) break;
+    if (outside && !FillFrame) {
+        // Nothing lies outside the hyperbolic plane; leave a plain dark ground.
+        col = float3(0.006, 0.007, 0.010);
+    }
+    if (!FillFrame) {
+        float rim = saturate((r0 - 1.0) * discZoom * videoResolution.y * 0.5 + 0.5);
+        col = lerp(col, float3(0.006, 0.007, 0.010), rim);
     }
 
-    // Compute distance to the nearest edge in the fundamental domain
-    // using the distance to the edge of the fundamental polygon.
-    float2 centre2 = float2(polyR, 0.0);
-    float2 zLocal  = mobius(z, centre2);
-    float  edgeDist = abs(zLocal.y);               // distance to real axis (one edge)
-
-    // Convert the invariant hyperbolic footprint back to a Euclidean one here.
-    float  foot = max(hypFoot * (1.0 - dot(zLocal, zLocal)) * 0.5, 1e-7);
-
-    float  ew       = EdgeWidth * (1.0 + aHigh * 12.0);
-    float  edgeMask = smoothstep(ew - foot, ew + foot, edgeDist);
-
-    // Edge colour is black; tiles alternate between TileColourA and TileColourB.
-    float3 tcA = spSrgbToLinear(TileColourA.rgb);
-    float3 tcB = spSrgbToLinear(TileColourB.rgb);
-    float3 tileCol = (parity == 0) ? tcA : tcB;
-
-    // Where a pixel spans several tiles the parity is effectively random, which
-    // shows up as boiling colour noise in the crowded region near the boundary.
-    // Fading to the mean of the two tile colours is the correct filtered result.
-    float parityFade = saturate(foot / max(polyR * 0.5, 1e-5));
-    tileCol = lerp(tileCol, (tcA + tcB) * 0.5, parityFade);
-
-    // Subtle depth shading by distance from disc centre.
-    float disc_r = length(z);
-    tileCol *= (0.6 + 0.4 * (1.0 - disc_r)) * (1.0 + aBeat * 3.0 + aBass * 1.5);
-
-    float3 col = tileCol * edgeMask;
-
-    // Inverse-distance glow along the geodesics. The edges are the structure of
-    // the image; lighting them from within stops the tiling reading as flat
-    // vector art. Bounded at the line width so it cannot divide by zero.
-    float glowW = max(ew, foot);
-    col += tileCol * EdgeGlow * (1.0 + aBeat * 4.0 + aHigh * 2.0) * glowW / (edgeDist + glowW);
-
-    col *= Exposure;
-    col *= spVignette(uv, VignetteAmt, 0.85);
+    col *= Exposure * (1.0 + aBeat * 0.5);
+    col *= spVignette(input.uv, VignetteAmt, 0.85);
 
     col = spLinearToSrgb(spTonemapTanh(col));
     col = spDither(col, input.pos.xy, 1.0 / 255.0);
-
     return float4(saturate(col), 1.0);
 }
