@@ -12,8 +12,9 @@ Usage:
     python tools/validate_shaders.py path/to/a.hlsl  # specific files
     python tools/validate_shaders.py --dump a.hlsl   # print the combined source
 
-Exit code is non-zero if any shader fails to compile, overflows the cbuffer, or
-declares a parameter its body never reads.
+Exit code is non-zero if any shader fails to compile, overflows the cbuffer,
+declares a parameter its body never reads, or breaks a limit of the After Effects
+plug-ins that ablfx generates from these files (see contract_faults).
 """
 
 from __future__ import annotations
@@ -55,6 +56,16 @@ BAND_MAP = {
 SIZE_OF = {"float": 1, "bool": 1, "long": 1, "event": 1, "point2d": 2, "color": 4}
 
 COMPONENTS = "xyzw"
+
+# Limits ablfx meets when it turns a shader into an After Effects plug-in. A parameter
+# name holds 31 characters, and an audio input is shown with " (audio)" after its label.
+# The whole source becomes one string literal, each line indented by four spaces, and
+# MSVC rejects a literal past 16380 bytes.
+HOST_LABEL_MAX = 31
+HOST_AUDIO_LABEL_MAX = HOST_LABEL_MAX - len(" (audio)")
+HOST_LITERAL_MAX = 16380
+HOST_LITERAL_INDENT = 4
+HOST_STEP_DECIMALS = 4
 
 
 class ShaderError(Exception):
@@ -140,7 +151,8 @@ def parse_isf(source: str) -> tuple[list[dict], int, int]:
 
         if type_ == "audio":
             band = entry.get("BAND", "rms")
-            params.append({"name": name, "type": "audio", "band": band, "offset": None})
+            params.append({"name": name, "type": "audio", "band": band, "offset": None,
+                           "entry": entry})
             continue
 
         if type_ not in SIZE_OF:
@@ -163,7 +175,7 @@ def parse_isf(source: str) -> tuple[list[dict], int, int]:
             )
             break
 
-        params.append({"name": name, "type": type_, "offset": offset})
+        params.append({"name": name, "type": type_, "offset": offset, "entry": entry})
         offset += size
 
     return params, offset, dropped
@@ -212,6 +224,61 @@ def unread_params(source: str, params: list[dict]) -> list[str]:
     code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", source, flags=re.DOTALL)
     used = set(re.findall(r"[A-Za-z_]\w*", code))
     return [p["name"] for p in params if p["name"] not in used]
+
+
+def contract_faults(source: str, params: list[dict]) -> list[str]:
+    """Declarations the app tolerates and a host built from this file does not."""
+    faults: list[str] = []
+
+    embedded = len(source.encode("utf-8")) + HOST_LITERAL_INDENT * (source.count("\n") + 1)
+    if embedded > HOST_LITERAL_MAX:
+        faults.append(f"source is {embedded} bytes once ablfx embeds it; "
+                      f"the compiler stops at {HOST_LITERAL_MAX}")
+
+    def is_number(v: object) -> bool:
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    for p in params:
+        name, type_, entry = p["name"], p["type"], p["entry"]
+        label = entry.get("LABEL", name)
+        limit = HOST_AUDIO_LABEL_MAX if type_ == "audio" else HOST_LABEL_MAX
+        if len(label) > limit:
+            faults.append(f"{name}: label is {len(label)} characters, limit {limit}")
+
+        # Labels are pasted into C++ string literals, and "|" separates popup entries.
+        choices = entry.get("LABELS", []) if type_ == "long" else []
+        if any(c in t for t in (label, *choices) for c in '"\\'):
+            faults.append(f"{name}: a label holds a quote or a backslash")
+        if any("|" in t for t in choices):
+            faults.append(f'{name}: one of LABELS holds "|"')
+
+        default = entry.get("DEFAULT")
+        if type_ == "float":
+            lo, hi = entry.get("MIN", 0.0), entry.get("MAX", 1.0)
+            if not (is_number(lo) and is_number(hi) and lo < hi):
+                faults.append(f"{name}: MIN and MAX must be numbers with MIN below MAX")
+            elif is_number(default) and not lo <= default <= hi:
+                faults.append(f"{name}: DEFAULT {default} is outside {lo} to {hi}")
+            step = entry.get("STEP", 0.01)
+            if not is_number(step) or step <= 0 or round(step, HOST_STEP_DECIMALS) != step:
+                faults.append(f"{name}: STEP must be positive with at most "
+                              f"{HOST_STEP_DECIMALS} decimals")
+        elif type_ == "long":
+            values, labels = entry.get("VALUES", []), entry.get("LABELS", [])
+            if not values or len(values) != len(labels):
+                faults.append(f"{name}: needs VALUES and as many LABELS")
+            elif default not in values:
+                faults.append(f"{name}: DEFAULT {default} is not one of VALUES")
+        elif type_ == "color":
+            if not isinstance(default, list) or len(default) != 4:
+                faults.append(f"{name}: DEFAULT must list four channels")
+            elif not all(is_number(c) and 0 <= c <= 1 for c in default):
+                faults.append(f"{name}: colour channels must be 0 to 1")
+            elif default[3] != 1:
+                # The host's colour control has no alpha and always sends 1.
+                faults.append(f"{name}: DEFAULT alpha must be 1; opacity needs its own float")
+
+    return faults
 
 
 def compile_source(fxc: Path, combined: str) -> tuple[bool, str, int]:
@@ -270,6 +337,10 @@ def validate(path: Path, fxc: Path, helpers: str, *, dump: bool, obj: bool) -> t
     if unread:
         ok = False
 
+    faults = contract_faults(source, params)
+    if faults:
+        ok = False
+
     status = "ok  " if ok else "FAIL"
     detail = f"{packed:2d}/{CUSTOM_FLOATS} floats, {len(params)} params"
     if obj and size:
@@ -283,6 +354,8 @@ def validate(path: Path, fxc: Path, helpers: str, *, dump: bool, obj: bool) -> t
         )
     if unread:
         print(f"      declared but never read: {', '.join(unread)}")
+    for fault in faults:
+        print(f"      {fault}")
     if output:
         indent = "\n".join("      " + ln for ln in output.splitlines())
         print(indent)
@@ -329,7 +402,7 @@ def main() -> int:
             failures += 1
 
     if not args.dump:
-        print(f"\n{len(targets) - failures}/{len(targets)} shaders compiled clean")
+        print(f"\n{len(targets) - failures}/{len(targets)} shaders clean")
     return 1 if failures else 0
 
 
