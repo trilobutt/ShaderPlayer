@@ -157,9 +157,12 @@ foreach ($pattern in $forbiddenNames) {
     }
 }
 
+# The build copies default_shaders/ but never deletes from its copy, so a renamed or removed
+# shader lingers in build/ and would ship. The repository is the inventory; compare against it.
+$expectedCount = (Get-ChildItem -Path (Join-Path $repoRoot 'default_shaders') -Filter '*.hlsl' -File).Count
 $hlslCount = (Get-ChildItem -Path (Join-Path $stageDirFull 'shaders') -Filter '*.hlsl' -File).Count
-if ($hlslCount -ne 45) {
-    throw "Expected 45 .hlsl files in $stageDirFull\shaders, found $hlslCount. Fix: check default_shaders/ and the CMakeLists.txt POST_BUILD copy step (line ~410)."
+if ($hlslCount -ne $expectedCount) {
+    throw "Expected $expectedCount .hlsl files in $stageDirFull\shaders, found $hlslCount. Fix: check default_shaders/ and the CMakeLists.txt POST_BUILD copy step (line ~410)."
 }
 
 # --- Locate Inno Setup ---------------------------------------------------------------

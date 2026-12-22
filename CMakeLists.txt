@@ -4,7 +4,10 @@ project(ShaderPlayer VERSION 1.0.0 LANGUAGES CXX C)
 # kissfft and spout2 use FetchContent_Populate directly to avoid running their
 # upstream CMakeLists (which would pull in unwanted targets / break WIN32_LEAN_AND_MEAN).
 # CMP0169 OLD suppresses the deprecation warning for this intentional usage.
-cmake_policy(SET CMP0169 OLD)
+# The policy arrived in 3.30, and naming an unknown one is a hard error on anything older.
+if(POLICY CMP0169)
+    cmake_policy(SET CMP0169 OLD)
+endif()
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)

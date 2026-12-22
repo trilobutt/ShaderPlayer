@@ -83,6 +83,8 @@ const char* kUsage =
     "                         e.g. --blend 4:0.75 for Screen at 75%.\n"
     "  --audio k=v,...        Fix the audio uniforms (b1) for every frame. Keys:\n"
     "                         rms bass mid high beat centroid.\n"
+    "  --spectrum <file.json> Fix the t3 spectrum for every frame: a JSON array of\n"
+    "                         256 magnitudes from 0 to 1, low frequency first.\n"
     "  -v, --verbose          Report progress on stderr.\n";
 
 // ---------------------------------------------------------------- arg helpers
@@ -240,6 +242,32 @@ std::string ListParamsJson(const ShaderPreset& preset) {
         j["params"].push_back(e);
     }
     return j.dump(2);
+}
+
+bool LoadSpectrum(const std::string& path, AudioData& audio, std::string& err) {
+    std::ifstream f(path);
+    if (!f) { err = "cannot open spectrum file: " + path; return false; }
+    try {
+        nlohmann::json j;
+        f >> j;
+        if (!j.is_array() || j.size() != AudioData::kSpectrumBins) {
+            err = "spectrum: expected an array of " +
+                  std::to_string(AudioData::kSpectrumBins) + " numbers";
+            return false;
+        }
+        for (int i = 0; i < AudioData::kSpectrumBins; ++i) {
+            const float v = j[static_cast<size_t>(i)].get<float>();
+            if (!(v >= 0.0f && v <= 1.0f)) {   // also refuses NaN
+                err = "spectrum: bin " + std::to_string(i) + " is outside 0 to 1";
+                return false;
+            }
+            audio.spectrum[i] = v;
+        }
+    } catch (const std::exception& e) {
+        err = std::string("spectrum: ") + e.what();
+        return false;
+    }
+    return true;
 }
 
 // Keyframe JSON, one entry per animated parameter:
@@ -400,6 +428,12 @@ int main(int argc, char** argv) {
                 else if (k == "centroid") audio.spectralCentroid = val;
                 else return Fail("--audio: unknown key '" + k + "'");
             }
+        }
+        else if (a == "--spectrum") {
+            std::string err;
+            if (!LoadSpectrum(need(i, "--spectrum"), audio, err)) return Fail(err);
+            ++i;
+            haveAudio = true;
         }
         else if (a == "--set") {
             const std::string v = need(i, "--set"); ++i;

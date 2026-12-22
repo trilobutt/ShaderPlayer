@@ -2,6 +2,8 @@
 
 #include "Common.h"
 
+#include <cstddef>
+
 namespace SP {
 
 class D3D11Renderer {
@@ -198,6 +200,7 @@ private:
         float spectralCentroid;
         float padding[2];
     };
+    static_assert(sizeof(AudioConstants) == 32, "b1 is two 16-byte registers");
     AudioConstants m_audioConstants = {};
 
     // Constant buffer data
@@ -207,8 +210,14 @@ private:
         float resolution[2];
         float videoResolution[2];
         float padding2[2];
-        float custom[32];  // Custom uniforms (float4 custom[8] in HLSL)
+        float custom[kCustomFloats];  // float4 custom[8] in HLSL
     };
+    // The upload is a raw copy and HLSL reads it by position, so a field that moves here
+    // feeds every later one the wrong bytes with nothing reported.
+    static_assert(sizeof(ShaderConstants) % 16 == 0, "a cbuffer is whole 16-byte registers");
+    static_assert(offsetof(ShaderConstants, resolution) == 8);
+    static_assert(offsetof(ShaderConstants, videoResolution) == 16);
+    static_assert(offsetof(ShaderConstants, custom) == 32, "custom[] starts at register c2");
     ShaderConstants m_constants = {};
 
     int m_width = 0;
