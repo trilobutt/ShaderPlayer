@@ -97,7 +97,7 @@ which is why nothing appears to happen. Rearrange the window and save the worksp
 
 Expected. Compiled shader bytecode is cached in `shader_cache/` keyed on the whole compiled
 text, and `ShaderCommon.hlsli` is prepended to every shader, so touching it invalidates the
-entire cache at once. The next launch recompiles all forty-five, which costs a few seconds,
+entire cache at once. The next launch recompiles all of them, which costs a few seconds,
 and the one after that is back to milliseconds.
 
 To force a clean compile, delete `shader_cache/`. There is no switch that disables the cache,

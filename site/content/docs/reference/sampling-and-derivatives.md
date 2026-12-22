@@ -45,13 +45,11 @@ space, where `frac()` makes the coordinate jump at every cell boundary. Rather t
 the jump, it computes the pixel size directly from the cell size in pixels:
 
 ```hlsl
-    float  cellPix  = max(cellSz * (1.0 - aBass * 0.45), 2.0);
-    float2 cellPx   = resolution / cellPix;
-
-    // Position within the cell, and the size of one screen pixel in cell units.
-    // Derived from cellPix directly: frac() makes the cell coordinate jump at
-    // every boundary, so fwidth() on it reports a whole cell, not a pixel.
-    float2 q      = frac(uv * cellPx) - 0.5;
+    float  cellPix = max(cellSz, 2.0);
+    float2 g    = (input.uv - 0.5) * videoResolution / cellPix;
+    float2 q    = frac(g) - 0.5;
+    // frac() jumps at every cell edge, so the pixel's size in cells is taken from the
+    // scale and not from a derivative.
     float  pxCell = 1.0 / cellPix;
 ```
 
@@ -67,11 +65,9 @@ exact; the fold to a three-phosphor triad happens inside `phosphorMask`, after t
 been taken:
 
 ```hlsl
-    // Mask coordinate is continuous, so its derivative is exact even under the
-    // curvature warp. Fold to the triad only after measuring the footprint.
-    float2 maskUV = warpUV * resolution / max(MaskScale, 0.01);
-    float  maskW  = max(max(fwidth(maskUV.x), fwidth(maskUV.y)), 1e-4) * 0.5;
-    col *= phosphorMask(maskUV, maskW, MaskType);
+    float2 maskUV = warpUV * videoResolution / max(MaskScale, 0.01);
+    float2 maskW  = max(fwidth(maskUV), 1e-4);
+    col *= lerp(1.0.xxx, phosphorMask(maskUV, maskW, MaskType), MaskStr);
 ```
 
 **Supply the footprint analytically when no continuous coordinate exists.**
@@ -82,18 +78,11 @@ the colour at the centre point, which is the correct limit of the average as the
 to zero:
 
 ```hlsl
-    // Centre band-limit. One screen pixel subtends pw/r radians, and once that
-    // exceeds half a segment the fold is packing more copies of the source into
-    // the pixel than it can hold: the middle of the frame turns into a crawling
-    // pinwheel of noise. Fade to the colour at the centre point instead, which is
-    // the correct limit of the average as the radius goes to zero.
-    float pw   = 1.0 / (resolution.y * zoomVal);
-    float angW = pw / max(r, 1e-6);
-    float centreFade = saturate(angW / (segAngle * 0.5));
-    if (centreFade > 1e-3) {
-        float3 hub = videoTexture.SampleLevel(videoSampler, applyEdgeMode(centreUV, EdgeMode), 0).rgb;
-        col = lerp(col, hub, centreFade);
-    }
+    // One pixel subtends px/r radians, and once that exceeds half a segment the fold is
+    // packing more copies of the source into it than it can hold. The colour at the
+    // centre point is the limit of that average as the radius goes to zero.
+    float hub = saturate(px / max(length(p), 1e-6) / (segAngle * 0.5));
+    lin = lerp(lin, fetchLinear(Centre), hub);
 ```
 
 ## Measure, then fold

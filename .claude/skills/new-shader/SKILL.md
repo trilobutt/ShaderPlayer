@@ -10,9 +10,10 @@ The shader MUST use this exact cbuffer layout — deviating from it silently bre
 ```hlsl
 /*{
     "SHADER_TYPE": "video",
+    "DESCRIPTION": "Two to four plain sentences. The documentation site prints this verbatim.",
     "INPUTS": [
         {"NAME": "Intensity", "LABEL": "Intensity", "TYPE": "float",
-         "MIN": 0.0, "MAX": 1.0, "DEFAULT": 1.0}
+         "MIN": 0.0, "MAX": 1.0, "DEFAULT": 1.0, "STEP": 0.01}
     ]
 }*/
 
@@ -48,7 +49,9 @@ float4 main(PS_INPUT input) : SV_TARGET {
 - `"generative"` — no video dependency; purely generative animation
 - `"audio"` — audio-reactive; receives auto-injected AudioConstants cbuffer and spectrum texture
 
-**Audio shaders** (`"SHADER_TYPE": "audio"`) have the `AudioConstants` cbuffer and `spectrumTexture` **auto-injected** by the preamble — do NOT declare them manually in audio shaders. Use AudioBand ISF inputs to expose audio values as named aliases.
+**Audio shaders** (`"SHADER_TYPE": "audio"`) have the `AudioConstants` cbuffer and `spectrumTexture` **auto-injected** by the preamble — do NOT declare them manually in audio shaders. Use AudioBand ISF inputs to expose audio values as named aliases. A generative shader may declare AudioBand inputs too; it is then drawn with an `Audio Amount` float that scales them, and the injection happens the same way.
+
+**Pixel sizes come from `videoResolution`** (the content, or the output of a generative shader) or from `fwidth` of a continuous coordinate. `resolution` is the application's viewport, so anything sized from it changes when the window does.
 
 ---
 
@@ -86,7 +89,7 @@ Use descriptive names instead: `blurRadius`, `edgeStrength`, `tintColour`, `nois
 - `color` — RGBA picker, `DEFAULT` [r,g,b,a]
 - `point2d` — XY pad, `DEFAULT` [x,y]; `MIN`/`MAX` must be **scalar** floats (the parser only reads scalar values — array-form `"MIN": [0.0, 0.0]` is silently ignored and bounds default to 0.0/1.0)
 - `event` — momentary button (no DEFAULT, not keyframeable)
-- `audio` — AudioBand read-only meter; requires `"BAND"` field: one of `"rms"`, `"bass"`, `"mid"`, `"high"`, `"beat"`, `"centroid"`. Consumes no `custom[]` slot. Only valid when `SHADER_TYPE` is `"audio"`.
+- `audio` — AudioBand read-only meter; requires `"BAND"` field: one of `"rms"`, `"bass"`, `"mid"`, `"high"`, `"beat"`, `"centroid"`. Consumes no `custom[]` slot.
 
 **`long` example:**
 ```json
@@ -101,6 +104,12 @@ Use descriptive names instead: `blurRadius`, `edgeStrength`, `tintColour`, `nois
 {"NAME": "bassLevel", "LABEL": "Bass", "TYPE": "audio", "BAND": "bass"}
 ```
 This generates `#define bassLevel audioBass` — use `bassLevel` directly in the shader body.
+
+---
+
+**ablfx builds an After Effects effect from the same file.** See "ablfx compiles these same files" in `CLAUDE.md`: opacity is its own float and colour alpha defaults to 1, labels stay within 31 characters, an audio shader is finished in silence, and a shipped parameter is never renamed, retyped, or moved.
+
+Run `python tools/validate_shaders.py default_shaders/<name>.hlsl` until it reports the shader clean with no warnings.
 
 ---
 

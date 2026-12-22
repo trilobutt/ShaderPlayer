@@ -30,7 +30,7 @@ button, and the installation proceeds normally.
 
 The window opens on the empty state, with **Open Video** and **Open Stream / Webcam** in
 the middle of it. Nothing is playing yet, and the **Shader Library** on the right is
-already carrying all forty-five shipped shaders, sorted into Audio Reactive, Generative and
+already carrying every shipped shader, sorted into Audio Reactive, Generative and
 Video Effects: they install beside the executable and are found without being pointed at.
 
 That first launch is the slow one, because the shaders compile as they load, which takes

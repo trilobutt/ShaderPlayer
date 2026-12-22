@@ -42,7 +42,6 @@ parameter block, and a page per shipped shader.
 The viewport shows a picture whenever a video is open **or** a shader is active. Those are
 independent. Open the application, load nothing, activate Plasma from the Shader Library,
 and it renders and animates immediately on its own wall clock: the Transport panel grows an
-output resolution control and a running clock, and Play and Pause work on it. Fifteen of the
-forty-five shipped shaders are generative and need no footage ever; the eight audio-reactive
-ones also draw with nothing open, though their bands read zero until something with an audio
-track is playing.
+output resolution control and a running clock, and Play and Pause work on it. The shaders
+listed under Generative need no footage ever; the audio-reactive ones also draw with nothing
+open, though their bands read zero until something with an audio track is playing.

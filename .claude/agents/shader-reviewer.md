@@ -42,10 +42,10 @@ SamplerState noiseSampler : register(s1);
 
 Determine the shader type from the ISF block `"SHADER_TYPE"` field (or absence of it):
 
-- `"audio"` shaders: the `AudioConstants` cbuffer (b1) and `spectrumTexture` (t3) are **auto-injected by the preamble**. The shader must NOT declare them manually — doing so causes a duplicate-definition compile error.
-- Non-audio shaders: must NOT declare `AudioConstants` or `spectrumTexture`.
+- Any shader with an `audio` input: the `AudioConstants` cbuffer (b1) and `spectrumTexture` (t3) are **auto-injected by the preamble**. The shader must NOT declare them manually — doing so causes a duplicate-definition compile error.
+- A shader with no `audio` input must not declare or read either.
 
-`AudioConstants` layout (for reference only — do not expect it in non-audio shaders):
+`AudioConstants` layout (for reference only):
 ```hlsl
 cbuffer AudioConstants : register(b1) {
     float audioRms; float audioBass; float audioMid; float audioHigh;
@@ -90,7 +90,7 @@ Flag any of:
 - `point2d` starting at an odd offset
 - `color` starting at a non-multiple-of-4 offset
 - Total non-audio floats exceeding 32 (extras are silently dropped)
-- `audio` type used in a non-audio shader (SHADER_TYPE must be "audio")
+- a declared parameter the shader body never reads
 
 ### 7. ISF `point2d` and `color` MIN/MAX
 

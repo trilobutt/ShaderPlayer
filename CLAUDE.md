@@ -729,7 +729,7 @@ python tools/validate_shaders.py <file.hlsl>     # one file
 python tools/validate_shaders.py --dump <file>   # print the combined preamble+source
 ```
 
-Reproduces the injected preamble exactly, compiles with fxc at `/O3` (matching `D3DCOMPILE_OPTIMIZATION_LEVEL3`), reports the packed `custom[]` float count per shader, and fails on budget overflow as well as on compile errors. Non-zero exit on any failure. Running fxc on a raw shader file instead is worthless — every ISF param reads as an undeclared identifier.
+Reproduces the injected preamble exactly, compiles with fxc at `/O3` (matching `D3DCOMPILE_OPTIMIZATION_LEVEL3`), reports the packed `custom[]` float count per shader, and fails on budget overflow, on a declared parameter the body never reads, and on a declaration `ablfx` cannot carry (`contract_faults`), as well as on compile errors. Non-zero exit on any failure. Running fxc on a raw shader file instead is worthless — every ISF param reads as an undeclared identifier.
 
 ## Headless Rendering (shaderfx)
 
@@ -767,8 +767,9 @@ silent corruption in a render pipeline. `--help` lists every flag.
   from a JSON object.
 - `--blend MODE:AMOUNT` runs a generative shader over the input frames through the same
   compositor path as the app's blend modes.
-- `--audio k=v,...` fixes the `b1` audio uniforms for the whole run. The `t3` spectrum
-  texture stays zeroed; there is no analyser here.
+- `--audio k=v,...` fixes the `b1` audio uniforms for the whole run. There is no
+  analyser here, so the `t3` spectrum texture stays zeroed unless `--spectrum <file.json>`
+  supplies it: an array of 256 magnitudes from 0 to 1, held for the whole run.
 
 ### Keyframe JSON
 
@@ -1089,7 +1090,13 @@ Parameters exceeding 32 floats total are skipped with a warning appended to `Sha
 
 **Diagnosing missing shaders**: if a shader doesn't appear after Scan Folder, it has a compile error. `LibraryPanel` gives a failed preset an error dot carrying `ShaderPreset::compileError` as its tooltip, and a preset dropped for cbuffer budget carries the naming warning ahead of the fxc error, so the undeclared identifier that follows has its reason attached.
 
-**Dead parameters**: a parameter declared in the ISF block but never read by the shader body still parses, still packs a `custom[]` slot and still renders a working widget that does nothing. Neither the compiler nor `validate_shaders.py` can see it, because the `#define` alias is simply unused. When editing a shader, check every declared name appears in the body.
+**Dead parameters**: a parameter declared in the ISF block but never read by the shader body still parses, still packs a `custom[]` slot and still renders a working widget that does nothing. The compiler cannot see it, because an unused `#define` is legal; `validate_shaders.py` fails on it.
+
+**ablfx compiles these same files into After Effects and Premiere effects**, which adds rules the app does not enforce:
+- After Effects keys a saved project by parameter index, so an existing parameter keeps its name, type, and order, and a new one goes at the end of `INPUTS`. A `long` keeps its `VALUES` and appends. `ablfx/tools/generate.py` refuses a shader that drops a parameter.
+- Its colour control has no alpha and always sends 1, so opacity and strength are floats of their own.
+- It feeds zeros to the audio bands, so an audio shader is a finished, moving picture in silence. The `Drive` float on audio shaders stands in for the music when keyframed.
+- `event` does nothing there, and a `point2d` becomes a point on the frame in fractions from the top left.
 
 ### Value Storage and GPU Upload
 
@@ -1135,7 +1142,7 @@ Video blend is available to all shader types (video effects, generative, audio).
 and a flat `search-index.json`. Build it with the local venv (`site/.venv`, from
 `site/requirements.txt`); `site/.venv/` and `site/dist/` are gitignored.
 
-- **The 45 shader reference pages are generated, not written.** `site/tools/extract_shaders.py`
+- **The shader reference pages are generated, not written.** `site/tools/extract_shaders.py`
   parses each `default_shaders/*.hlsl` ISF block into `site/content/shaders.json`, and
   `build.py` runs it first. A shader's page changes by editing the shader's `DESCRIPTION` and
   `INPUTS`, never the output.
@@ -1194,8 +1201,8 @@ defines and hardcodes neither.
 
 - **The stage is an allowlist, and it is asserted clean afterwards.** Only named items are
   copied, and the script then throws on any `config.json`, `shader_cache`, `*.pdb`, `*.ilk`,
-  `*.lib` or `*.obj` under the stage, and on a shader count other than 45. `config.json`'s
-  `lastOpenedVideo` names a file on the developer's machine, which is what that check exists
+  `*.lib` or `*.obj` under the stage, and on a shader count other than what
+  `default_shaders/` holds. `config.json`'s `lastOpenedVideo` names a file on the developer's machine, which is what that check exists
   to keep out of a public download.
 - **The version has one home**, `project(ShaderPlayer VERSION ...)` in `CMakeLists.txt`; the
   script reads it and takes no `-Version` parameter. It also refuses a `build/` whose

@@ -6,7 +6,7 @@ nav_title: Overview
 # Shader Reference
 
 ShaderPlayer runs one HLSL pixel shader over a fullscreen triangle, and everything
-that shader can read is fixed, small, and documented here. Forty-five shaders ship in
+that shader can read is fixed, small, and documented here. The shipped shaders live in
 `default_shaders/`; each has a page below listing every parameter it exposes, its
 default, and how much of the 32-float parameter budget it spends.
 
