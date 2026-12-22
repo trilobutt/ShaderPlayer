@@ -1,16 +1,22 @@
 /*{
     "SHADER_TYPE": "video",
-    "DESCRIPTION": "Lateral chromatic dispersion: the image is resampled at a slightly different scale per wavelength, so colour fringing is nil at the optical centre and grows toward the corners. Quality sets how many wavelengths are integrated, from a hard three-way R/G/B split with three visible ghost edges to a continuous spectral fringe.",
+    "DESCRIPTION": "Lateral chromatic dispersion: the image is resampled at a slightly different scale per wavelength, so colour fringing is nil at the optical centre and grows toward the corners. Quality sets how many wavelengths are integrated, from a hard three-way R/G/B split with three visible ghost edges to a continuous spectral fringe. Optical Centre moves the clean point, and Animate breathes the strength at the chosen speed.",
     "INPUTS": [
         {"NAME": "Strength", "LABEL": "Strength", "TYPE": "float",
-         "MIN": 0.0, "MAX": 0.1, "DEFAULT": 0.015},
+         "MIN": 0.0, "MAX": 0.1, "STEP": 0.001, "DEFAULT": 0.02},
         {"NAME": "Animate",  "LABEL": "Animate",  "TYPE": "bool",
          "DEFAULT": false},
         {"NAME": "Falloff",  "LABEL": "Falloff",  "TYPE": "float",
-         "MIN": 1.0, "MAX": 4.0, "DEFAULT": 2.0},
+         "MIN": 1.0, "MAX": 4.0, "STEP": 0.05, "DEFAULT": 2.0},
         {"NAME": "Quality",  "LABEL": "Quality",  "TYPE": "long",
          "VALUES": [3, 9, 17], "LABELS": ["Fast (3 tap)", "Smooth (9 tap)", "Fine (17 tap)"],
-         "DEFAULT": 9}
+         "DEFAULT": 9},
+        {"NAME": "Centre",   "LABEL": "Optical Centre", "TYPE": "point2d",
+         "MIN": 0.0, "MAX": 1.0, "DEFAULT": [0.5, 0.5]},
+        {"NAME": "AnimSpeed","LABEL": "Animate Speed",  "TYPE": "float",
+         "MIN": 0.0, "MAX": 8.0, "STEP": 0.1, "DEFAULT": 2.0},
+        {"NAME": "MixAmt",   "LABEL": "Mix",            "TYPE": "float",
+         "MIN": 0.0, "MAX": 1.0, "STEP": 0.01, "DEFAULT": 1.0}
     ]
 }*/
 
@@ -18,7 +24,8 @@
 // Lateral dispersion: the image scale differs per wavelength, so the error grows
 // with distance from the optical centre and is zero at the middle of the frame.
 //
-// Strength: offset at the frame corner. 0.015 is about 20px on a 1080p frame.
+// Strength: offset at the frame corner as a fraction of the half-diagonal. 0.02
+//           is about 22px on a 1080p frame.
 // Falloff: radial exponent. A real lens is superlinear (2 is a good match); 1 is
 //          the flat ramp a three-tap RGB split implies.
 // Quality: taps across the spectrum. 3 is the classic hard R/G/B split and shows
@@ -54,18 +61,18 @@ float3 spectrumWeight(float t) {
 
 float4 main(PS_INPUT input) : SV_TARGET {
     float2 uv     = input.uv;
-    float2 centre = uv - 0.5;
+    float2 centre = uv - Centre;
 
-    float s = Animate ? Strength * (0.5 + 0.5 * sin(time * 2.0)) : Strength;
+    float s = Animate ? Strength * (0.5 + 0.5 * sin(time * AnimSpeed)) : Strength;
 
-    float dist = length(centre);
-    float2 dir = (dist > 1e-4) ? centre / dist : float2(0, 0);
+    // Radius in square pixels, so the zones of equal fringing are circles on a wide
+    // frame as they are behind a lens. 1 at the corner of a centred frame.
+    float2 aspect = float2(videoResolution.x / max(videoResolution.y, 1.0), 1.0);
+    float  radius = length(centre * aspect) / (0.5 * length(aspect));
 
-    // Normalised on the corner distance so Falloff redistributes the aberration
-    // across the frame without changing how much of it there is at the corner.
-    const float kCorner = 0.70710678;
-    float radial = pow(saturate(dist / kCorner), Falloff) * kCorner;
-    float2 span  = dir * radial * s;
+    // Falloff redistributes the aberration across the frame without changing how
+    // much of it there is at the corner.
+    float2 span = centre * pow(max(radius, 1e-5), Falloff - 1.0) * s;
 
     int taps = max(Quality, 2);
 
@@ -75,17 +82,24 @@ float4 main(PS_INPUT input) : SV_TARGET {
     // Accumulate in linear light. Averaging gamma-encoded samples across a
     // high-contrast edge lands well below the true mean radiance, which is what
     // makes naive fringes look grey and dirty instead of coloured.
+    // At high strength the taps land many pixels apart and every edge repeats once
+    // per tap. Offsetting the wavelengths per pixel turns the repeats into fine
+    // grain. The three-tap split keeps its hard ghosts, which are its look.
+    float jitter = (taps > 3) ? spIGN(input.pos.xy) : 0.5;
+
     [loop]
     for (int i = 0; i < taps; ++i) {
-        float t = (float(i) + 0.5) / float(taps);
+        float t = (float(i) + jitter) / float(taps);
         float3 w = spectrumWeight(t);
         // Red refracts least and lands outside, blue lands inside.
         float2 off = span * (t * 2.0 - 1.0);
-        acc  += spSrgbToLinear(videoTexture.Sample(videoSampler, uv + off).rgb) * w;
+        acc  += spSrgbToLinear(videoTexture.SampleLevel(videoSampler, uv + off, 0).rgb) * w;
         wsum += w;
     }
 
-    float3 col = spLinearToSrgb(acc / max(wsum, 1e-5));
+    float3 col  = acc / max(wsum, 1e-5);
+    float3 orig = spSrgbToLinear(videoTexture.SampleLevel(videoSampler, uv, 0).rgb);
+    col = spLinearToSrgb(lerp(orig, col, MixAmt));
 
     // The fringe is a low-amplitude gradient over many pixels near the centre of
     // the frame, where the offset is a fraction of a texel.

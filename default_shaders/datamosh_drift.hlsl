@@ -1,33 +1,29 @@
 /*{
     "SHADER_TYPE": "video",
-    "DESCRIPTION": "The compression-failure look, built from Perlin noise standing in for P-frame motion vectors. The frame is diced into blocks that accumulate their own UV displacement over time and smear along their own motion vector, with periodic noise spikes acting as I-frame resets. Block edges stay hard on purpose, since a compression block boundary is the artefact.",
+    "DESCRIPTION": "Datamoshing: the look of a compressed stream that has lost its keyframes, so motion vectors keep dragging old pixels around. Each macroblock is predicted from a displaced block of the frame before, and the chain is followed back through several frames, which tears the picture into nested, sliding blocks. Damage builds over time in patches and clears when a patch refreshes; there is no real motion analysis, the vectors come from a synthetic flow field.",
     "INPUTS": [
-        {"NAME": "blockSz",       "LABEL": "Block Size",    "TYPE": "float", "MIN": 4.0,  "MAX": 64.0, "DEFAULT": 16.0},
-        {"NAME": "vectorScale",   "LABEL": "Vector Scale",  "TYPE": "float", "MIN": 0.0,  "MAX": 2.0,  "DEFAULT": 0.5},
-        {"NAME": "refreshRate",   "LABEL": "Refresh Rate",  "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.05},
-        {"NAME": "blendWeight",   "LABEL": "Blend",         "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.85},
-        {"NAME": "errorDiffusion","LABEL": "Error Diffusion","TYPE": "float","MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.3},
-        {"NAME": "smearAmt",      "LABEL": "Smear",         "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.5},
-        {"NAME": "glitchAmt",     "LABEL": "Glitch Amount", "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.2}
+        {"NAME": "blockSz",       "LABEL": "Block Size",    "TYPE": "float", "MIN": 4.0,  "MAX": 64.0, "STEP": 1.0,  "DEFAULT": 16.0},
+        {"NAME": "vectorScale",   "LABEL": "Vector Scale",  "TYPE": "float", "MIN": 0.0,  "MAX": 2.0,  "STEP": 0.01, "DEFAULT": 0.7},
+        {"NAME": "refreshRate",   "LABEL": "Refresh Rate",  "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.08},
+        {"NAME": "blendWeight",   "LABEL": "Blend",         "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 1.0},
+        {"NAME": "errorDiffusion","LABEL": "Error Diffusion","TYPE": "float","MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.35},
+        {"NAME": "smearAmt",      "LABEL": "Smear",         "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.5},
+        {"NAME": "glitchAmt",     "LABEL": "Glitch Amount", "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.15},
+        {"NAME": "flowSize",      "LABEL": "Flow Size",     "TYPE": "float", "MIN": 0.5,  "MAX": 8.0,  "STEP": 0.1,  "DEFAULT": 2.2},
+        {"NAME": "flowSpeed",     "LABEL": "Flow Speed",    "TYPE": "float", "MIN": 0.0,  "MAX": 2.0,  "STEP": 0.01, "DEFAULT": 0.25},
+        {"NAME": "dragAngle",     "LABEL": "Drag Direction","TYPE": "float", "MIN": 0.0,  "MAX": 360.0,"STEP": 1.0,  "DEFAULT": 270.0},
+        {"NAME": "dragAmt",       "LABEL": "Drag Amount",   "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.35},
+        {"NAME": "coverage",      "LABEL": "Damage Coverage","TYPE": "float","MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.65}
     ]
 }*/
 
-// Datamosh block drift.
-// Uses Perlin noise (noiseTexture R) as a proxy for P-frame motion vectors.
-// Blocks accumulate UV displacement over time; periodic noise spikes simulate
-// I-frame resets. errorDiffusion spreads artefacts to neighbouring blocks, and
-// Smear trails each block along its own motion vector, which is what the codec's
-// repeated prediction from a stale reference actually looks like.
+// Prediction chain. A P-frame block is a copy of the previous frame at an offset, and
+// that copy was itself predicted from the frame before it. With no previous frame to
+// read, the chain is followed analytically: look up the vector of the block a point
+// sits in, step along it, look up the vector of the block it lands in, and repeat.
 //
-// The block edges stay hard, deliberately. They are the artefact: a compression
-// block boundary is a hard boundary, and filtering it would turn the effect into
-// a generic warp.
-//
-// Every video fetch is SampleLevel. The displaced coordinate jumps at every block
-// edge, so its screen-space derivative there is meaningless; the pipeline's
-// textures are single-mip and the sampler is bilinear, so nothing consumes that
-// derivative anyway, and asking for level 0 explicitly states what happens rather
-// than making the hardware compute a number it will discard.
+// Block edges stay hard on purpose: a compression block boundary is the artefact.
+// The displaced coordinate jumps at each one, so every fetch is SampleLevel.
 
 Texture2D videoTexture : register(t0);
 SamplerState videoSampler : register(s0);
@@ -48,75 +44,89 @@ struct PS_INPUT {
     float2 uv  : TEXCOORD0;
 };
 
+float2 vecNoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = p - i;
+    f = f * f * (3.0 - 2.0 * f);
+    float2 a = lerp(spHash22(i),                   spHash22(i + float2(1.0, 0.0)), f.x);
+    float2 b = lerp(spHash22(i + float2(0.0, 1.0)), spHash22(i + float2(1.0, 1.0)), f.x);
+    return lerp(a, b, f.y) * 2.0 - 1.0;
+}
+
+static const int kChain = 10;
+
 float4 main(PS_INPUT input) : SV_TARGET {
-    float2 uv = input.uv;
-    float2 px = 1.0 / resolution;
+    float2 uv  = input.uv;
+    float2 res = max(videoResolution, 1.0);
+    float  blk = max(blockSz, 1.0);
 
-    // Snap to block grid
-    float2 blockCount = resolution / max(blockSz, 1.0);
-    float2 blockCoord = floor(uv * blockCount);
-    float2 blockUV    = (blockCoord + 0.5) / blockCount;   // block centre UV
+    // Large partitions sit where the motion is dull and small ones where it is not, as
+    // an encoder's rate control leaves them: a quarter of the 2x2 groups are merged.
+    float2 pix   = uv * res;
+    float2 group = floor(pix / (blk * 2.0));
+    float  cellB = (spHash12(group + 3.7) < 0.25) ? blk * 2.0 : blk;
+    float2 homeBlock = floor(pix / cellB);
 
-    // Per-block random seed. The sin-based hashes this replaces lose all
-    // precision once the block index passes a few hundred, so the top-right of a
-    // 4K frame drew from a visibly smaller set of values than the bottom-left.
-    float  blockSeed  = spHash12(blockCoord);
-    float2 blockRand  = spHash22(blockCoord);
+    // Damage per patch: it ramps up from a refresh and holds until the next one. The
+    // patches are staggered, so some of the frame is always broken.
+    float2 region = vecNoise((homeBlock + 0.5) * cellB / res.y * 3.0 + 11.0);
+    float  age    = frac(region.x * 1.7 + region.y * 0.9 + spHash12(homeBlock) * 0.12
+                         + time * refreshRate);
+    float  damage = smoothstep(1.0 - coverage, 1.0 - coverage + 0.25, age * 0.8 + 0.2 * coverage)
+                  * step(1e-4, coverage);
 
-    // "I-frame" reset: a block resets when a noise pulse passes through it
-    // refreshRate controls how frequently resets happen
-    float resetPhase  = frac(blockSeed + time * refreshRate);
-    float isRefreshed = step(0.95, resetPhase);   // 5% of time = fresh
+    float  dragA = radians(dragAngle);
+    float2 drag  = float2(cos(dragA), -sin(dragA)) * dragAmt;
+    float  t     = time * flowSpeed;
 
-    // Motion vector: sample Perlin noise at the block UV, accumulate over time
-    float noiseAmp  = noiseTexture.SampleLevel(noiseSampler, blockUV + float2(time * 0.03, 0.0), 0).r;
-    float2 motionVec = (spHash22(blockCoord + floor(time * 0.5)) * 2.0 - 1.0) * vectorScale * noiseAmp;
-
-    // Error diffusion: bleed motion to neighbouring blocks
-    float2 neighbourOff = (spHash22(blockCoord + 0.7) * 2.0 - 1.0);
-    float2 neighbourCoord = blockCoord + round(neighbourOff);
-    float2 nbMV = (spHash22(neighbourCoord + floor(time * 0.5)) * 2.0 - 1.0) * vectorScale * noiseAmp;
-    motionVec = lerp(motionVec, nbMV, errorDiffusion * 0.4);
-
-    // Accumulate drift over time (integrate velocity)
-    float2 drift  = motionVec * frac(time * 0.2 + blockSeed);
-    float2 driftUV = clamp(uv + drift * px * blockSz, 0.0, 1.0);
-
-    // Smear: the codec keeps predicting from the same stale reference, so the
-    // block reads as a streak along its vector rather than a clean displacement.
-    // Analytic multi-tap along the path: there is no previous frame to feed back.
-    float3 driftSample = videoTexture.SampleLevel(videoSampler, driftUV, 0).rgb;
-    if (smearAmt > 1e-3) {
-        float3 trail = 0.0;
-        float  wsum  = 0.0;
-        [unroll]
-        for (int t = 1; t <= 4; ++t) {
-            float f = float(t) / 4.0;
-            float w = 1.0 - f * 0.75;
-            float2 tapUV = clamp(driftUV - drift * px * blockSz * f * 0.8, 0.0, 1.0);
-            trail += videoTexture.SampleLevel(videoSampler, tapUV, 0).rgb * w;
-            wsum  += w;
-        }
-        driftSample = lerp(driftSample, trail / wsum, smearAmt);
+    // One link moves a point by up to about a block.
+    float2 q     = pix;
+    [loop]
+    for (int k = 0; k < kChain; ++k) {
+        float2 b  = floor(q / cellB);
+        float2 bc = (b + 0.5) * cellB / res.y;
+        float2 mv = vecNoise(bc * flowSize + float2(t, -t * 0.7) - float(k) * 0.05) * 1.3 + drag;
+        // Error diffusion: the vectors of single blocks go wrong, more as the chain
+        // gets older.
+        float2 err = spHash22(b + float(k) * 17.0 + floor(t * 6.0) * 5.0) * 2.0 - 1.0;
+        mv = lerp(mv, err * 1.6, errorDiffusion * step(0.72, spHash12(b + 9.1 + float(k))));
+        q -= mv * vectorScale * damage * blk * 1.1;
     }
 
-    float3 cleanSample = videoTexture.SampleLevel(videoSampler, uv, 0).rgb;
+    float2 driftUV = 1.0 - abs(1.0 - abs(q / res));
+    float2 trail   = (pix - q) / res;
 
-    // On I-frame reset, show clean video; otherwise drifted, then blend the whole
-    // thing back against the untouched frame.
-    float3 col = lerp(driftSample, cleanSample, isRefreshed);
-    col = lerp(cleanSample, col, blendWeight);
+    float3 clean = spSrgbToLinear(videoTexture.SampleLevel(videoSampler, uv, 0).rgb);
+    float3 col   = spSrgbToLinear(videoTexture.SampleLevel(videoSampler, driftUV, 0).rgb);
 
-    // Glitch: occasional colour channel split on a block. Branchless, because the
-    // trigger varies per block and a quad straddling a block edge would take both
-    // sides of a real branch.
-    float glitchTrigger = step(1.0 - glitchAmt, spHash12(blockCoord + floor(time * 3.0)));
-    glitchTrigger *= step(0.01, glitchAmt);
-    float2 gOff = float2(blockRand.x - 0.5, 0.0) * vectorScale * px * blockSz * 4.0;
-    float  rCh  = videoTexture.SampleLevel(videoSampler, clamp(driftUV + gOff,       0.0, 1.0), 0).r;
-    float  bCh  = videoTexture.SampleLevel(videoSampler, clamp(driftUV - gOff * 0.5, 0.0, 1.0), 0).b;
-    col.r = lerp(col.r, rCh, glitchTrigger);
-    col.b = lerp(col.b, bCh, glitchTrigger);
+    // Smear: a stale reference predicted over and over reads as a streak along the
+    // path it was dragged.
+    if (smearAmt > 1e-3) {
+        float3 sum  = col;
+        float  wsum = 1.0;
+        [unroll]
+        for (int s = 1; s <= 7; ++s) {
+            float  f  = (float(s) - 0.5) / 7.0;
+            float  w  = 1.0 - f * 0.7;
+            float2 tq = driftUV + trail * f * smearAmt * 0.6;
+            sum  += spSrgbToLinear(videoTexture.SampleLevel(videoSampler, 1.0 - abs(1.0 - abs(tq)), 0).rgb) * w;
+            wsum += w;
+        }
+        col = lerp(col, sum / wsum, saturate(smearAmt * 1.5));
+    }
 
-    return float4(col, 1.0);
+    // Glitch: a block decodes with its chroma planes read from the wrong place, held
+    // for a few frames at a time.
+    float  beat  = floor(time * 5.0);
+    float2 rnd   = spHash22(homeBlock + beat * 3.1);
+    float  runs  = step(1.0 - glitchAmt * 0.45, spHash12(float2(floor(homeBlock.x / 5.0) + beat, homeBlock.y)));
+    float  trig  = runs * step(0.25, rnd.y) * step(0.001, glitchAmt) * step(0.02, damage);
+    float2 gOff  = float2(rnd.x - 0.5, 0.0) * blk * 5.0 / res;
+    float  rCh   = spSrgbToLinear(videoTexture.SampleLevel(videoSampler, saturate(driftUV + gOff), 0).rgb).r;
+    float  bCh   = spSrgbToLinear(videoTexture.SampleLevel(videoSampler, saturate(driftUV - gOff), 0).rgb).b;
+    col = lerp(col, float3(rCh, col.g, bCh), trig);
+
+    col = spLinearToSrgb(lerp(clean, col, blendWeight));
+    col = spDither(col, input.pos.xy, 1.0 / 255.0);
+    return float4(saturate(col), 1.0);
 }

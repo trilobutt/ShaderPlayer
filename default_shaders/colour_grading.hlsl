@@ -1,21 +1,22 @@
 /*{
     "SHADER_TYPE": "video",
-    "DESCRIPTION": "The primary grading tool in the set. Lift, gamma and gain are applied as one Grade operator, pow(in * (gain - lift) + lift, 1/gamma), so black point, white point and the curve between them stay independent of each other, followed by contrast, saturation, hue rotation, a highlight rolloff and a vignette.",
+    "DESCRIPTION": "The primary grading tool in the set. Lift, gamma and gain are applied as one Grade operator, pow(in * (gain - lift) + lift, 1/gamma), so black point, white point and the curve between them stay independent of each other, followed by contrast, saturation, hue rotation, a highlight rolloff and a vignette. Mix fades the whole grade back toward the original footage.",
     "INPUTS": [
-        {"NAME": "liftRed",       "LABEL": "Lift R",     "TYPE": "float", "MIN": -0.5,   "MAX": 0.5,   "DEFAULT": 0.0},
-        {"NAME": "liftGreen",     "LABEL": "Lift G",     "TYPE": "float", "MIN": -0.5,   "MAX": 0.5,   "DEFAULT": 0.0},
-        {"NAME": "liftBlue",      "LABEL": "Lift B",     "TYPE": "float", "MIN": -0.5,   "MAX": 0.5,   "DEFAULT": 0.0},
-        {"NAME": "gammaRed",      "LABEL": "Gamma R",    "TYPE": "float", "MIN": 0.1,    "MAX": 3.0,   "DEFAULT": 1.0},
-        {"NAME": "gammaGreen",    "LABEL": "Gamma G",    "TYPE": "float", "MIN": 0.1,    "MAX": 3.0,   "DEFAULT": 1.0},
-        {"NAME": "gammaBlue",     "LABEL": "Gamma B",    "TYPE": "float", "MIN": 0.1,    "MAX": 3.0,   "DEFAULT": 1.0},
-        {"NAME": "gainRed",       "LABEL": "Gain R",     "TYPE": "float", "MIN": 0.0,    "MAX": 3.0,   "DEFAULT": 1.0},
-        {"NAME": "gainGreen",     "LABEL": "Gain G",     "TYPE": "float", "MIN": 0.0,    "MAX": 3.0,   "DEFAULT": 1.0},
-        {"NAME": "gainBlue",      "LABEL": "Gain B",     "TYPE": "float", "MIN": 0.0,    "MAX": 3.0,   "DEFAULT": 1.0},
-        {"NAME": "contrastAmt",   "LABEL": "Contrast",   "TYPE": "float", "MIN": 0.0,    "MAX": 2.0,   "DEFAULT": 1.0},
-        {"NAME": "saturation",    "LABEL": "Saturation", "TYPE": "float", "MIN": 0.0,    "MAX": 2.0,   "DEFAULT": 1.0},
-        {"NAME": "hueRotation",   "LABEL": "Hue Rotate", "TYPE": "float", "MIN": -180.0, "MAX": 180.0, "DEFAULT": 0.0},
-        {"NAME": "vignetteAmount","LABEL": "Vignette",   "TYPE": "float", "MIN": 0.0,    "MAX": 1.0,   "DEFAULT": 0.0},
-        {"NAME": "hiRolloff",     "LABEL": "Highlight Rolloff", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "DEFAULT": 0.0}
+        {"NAME": "liftRed",       "LABEL": "Lift R",     "TYPE": "float", "MIN": -0.5,   "MAX": 0.5,   "STEP": 0.01,  "DEFAULT": 0.0},
+        {"NAME": "liftGreen",     "LABEL": "Lift G",     "TYPE": "float", "MIN": -0.5,   "MAX": 0.5,   "STEP": 0.01,  "DEFAULT": 0.0},
+        {"NAME": "liftBlue",      "LABEL": "Lift B",     "TYPE": "float", "MIN": -0.5,   "MAX": 0.5,   "STEP": 0.01,  "DEFAULT": 0.0},
+        {"NAME": "gammaRed",      "LABEL": "Gamma R",    "TYPE": "float", "MIN": 0.1,    "MAX": 3.0,   "STEP": 0.01,  "DEFAULT": 1.0},
+        {"NAME": "gammaGreen",    "LABEL": "Gamma G",    "TYPE": "float", "MIN": 0.1,    "MAX": 3.0,   "STEP": 0.01,  "DEFAULT": 1.0},
+        {"NAME": "gammaBlue",     "LABEL": "Gamma B",    "TYPE": "float", "MIN": 0.1,    "MAX": 3.0,   "STEP": 0.01,  "DEFAULT": 1.0},
+        {"NAME": "gainRed",       "LABEL": "Gain R",     "TYPE": "float", "MIN": 0.0,    "MAX": 3.0,   "STEP": 0.01,  "DEFAULT": 1.0},
+        {"NAME": "gainGreen",     "LABEL": "Gain G",     "TYPE": "float", "MIN": 0.0,    "MAX": 3.0,   "STEP": 0.01,  "DEFAULT": 1.0},
+        {"NAME": "gainBlue",      "LABEL": "Gain B",     "TYPE": "float", "MIN": 0.0,    "MAX": 3.0,   "STEP": 0.01,  "DEFAULT": 1.0},
+        {"NAME": "contrastAmt",   "LABEL": "Contrast",   "TYPE": "float", "MIN": 0.0,    "MAX": 2.0,   "STEP": 0.01,  "DEFAULT": 1.0},
+        {"NAME": "saturation",    "LABEL": "Saturation", "TYPE": "float", "MIN": 0.0,    "MAX": 2.0,   "STEP": 0.01,  "DEFAULT": 1.0},
+        {"NAME": "hueRotation",   "LABEL": "Hue Rotate", "TYPE": "float", "MIN": -180.0, "MAX": 180.0, "STEP": 1.0,   "DEFAULT": 0.0},
+        {"NAME": "vignetteAmount","LABEL": "Vignette",   "TYPE": "float", "MIN": 0.0,    "MAX": 1.0,   "STEP": 0.01,  "DEFAULT": 0.0},
+        {"NAME": "hiRolloff",     "LABEL": "Highlight Rolloff", "TYPE": "float", "MIN": 0.0, "MAX": 1.0, "STEP": 0.01, "DEFAULT": 0.0},
+        {"NAME": "MixAmt",        "LABEL": "Mix",        "TYPE": "float", "MIN": 0.0,    "MAX": 1.0,   "STEP": 0.01,  "DEFAULT": 1.0}
     ]
 }*/
 
@@ -27,10 +28,9 @@
 //     out = pow(in * (gain - lift) + lift, 1 / gamma)
 //
 // so lift is where black lands, gain is where white lands, and gamma bends the
-// curve between them. Applying them as three separate passes (the previous
-// behaviour: scale, then power, then add) makes lift a flat offset on the whole
-// image instead of a black point, and puts gamma on the wrong side of gain, so
-// no two controls are independent and neither matches any other grading tool.
+// curve between them. As three separate passes, lift would be a flat offset on
+// the whole image and gamma would sit on the wrong side of gain, so no two
+// controls would be independent.
 //
 // Lift/gamma/gain and contrast run on the gamma-encoded signal. That is what the
 // operators are defined against and what every other grading surface a colourist
@@ -61,10 +61,9 @@ struct PS_INPUT {
     float2 uv  : TEXCOORD0;
 };
 
-// Hue rotation in YIQ. The HSV round trip it replaces is discontinuous at the
-// grey axis (hue is undefined there and the reconstruction picks an arbitrary
-// one), so near-neutral pixels used to fly off to a random hue and speckle. A
-// rotation of the chroma plane leaves Y untouched and has no such singularity.
+// Hue rotation in YIQ. HSV is discontinuous at the grey axis (hue is undefined
+// there), so near-neutral pixels speckle with random hues. A rotation of the
+// chroma plane leaves Y untouched and has no such singularity.
 float3 hueRotateYIQ(float3 c, float ang) {
     static const float3x3 kToYIQ = float3x3(
         0.299,  0.587,  0.114,
@@ -89,6 +88,7 @@ float3 softShoulder(float3 x, float knee) {
 
 float4 main(PS_INPUT input) : SV_TARGET {
     float4 col = videoTexture.Sample(videoSampler, input.uv);
+    float3 source = col.rgb;
 
     float3 lift  = float3(liftRed,  liftGreen,  liftBlue);
     float3 gain  = float3(gainRed,  gainGreen,  gainBlue);
@@ -111,8 +111,8 @@ float4 main(PS_INPUT input) : SV_TARGET {
     col.rgb = lerp(grey, col.rgb, saturation);
 
     // Negated so a positive rotation runs red -> yellow -> green, matching every
-    // hue wheel and the HSV implementation this replaced. +I is orange and +Q is
-    // magenta, so an unnegated rotation would run red -> magenta.
+    // hue wheel. +I is orange and +Q is magenta, so an unnegated rotation would
+    // run red -> magenta.
     if (abs(hueRotation) > 1e-4) {
         col.rgb = hueRotateYIQ(col.rgb, -radians(hueRotation));
     }
@@ -125,6 +125,11 @@ float4 main(PS_INPUT input) : SV_TARGET {
     }
 
     col.rgb = lerp(saturate(col.rgb), softShoulder(max(col.rgb, 0.0), 0.85), hiRolloff);
+
+    // Mixed on the encoded signal, the domain the rest of the grade works in.
+    if (MixAmt < 1.0) {
+        col.rgb = lerp(source, col.rgb, MixAmt);
+    }
 
     // Gamma pushes stretch the shadows across fewer code values than they came
     // from, which is where a graded image bands first.

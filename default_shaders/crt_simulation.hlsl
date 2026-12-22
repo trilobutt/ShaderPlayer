@@ -1,44 +1,37 @@
 /*{
   "SHADER_TYPE": "video",
-  "DESCRIPTION": "Composite CRT emulation: barrel tube curvature, a shadow, slot or Trinitron phosphor mask, scanlines locked to a fixed line count rather than to output resolution, phosphor bloom, defocus, and two kinds of colour misregistration (horizontal gun misconvergence and radial lens dispersion). Everything downstream of the video fetch runs in linear light, so the bloom adds like emitted light instead of clipping.",
+  "DESCRIPTION": "Cathode ray tube emulation: barrel curvature, a shadow, slot or Trinitron phosphor mask, scanlines tied to a fixed line count with a beam that swells in the highlights, phosphor bloom, defocus, and two kinds of colour misregistration (horizontal gun misconvergence and radial lens dispersion). Everything between the video fetch and the output runs in linear light, so bloom adds like emitted light. Mask and scanlines fade to an even dim where they are finer than the output can show.",
   "INPUTS": [
     { "NAME": "Curvature",           "TYPE": "point2d", "MIN": 0.0, "MAX": 1.0, "DEFAULT": [0.5, 0.5], "LABEL": "Curvature H/V" },
-    { "NAME": "Vignette",            "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.5,   "LABEL": "Vignette" },
+    { "NAME": "Vignette",            "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.5,   "LABEL": "Vignette" },
     { "NAME": "MaskType",            "TYPE": "long",  "VALUES": [0,1,2], "LABELS": ["Shadow","Slot","Trinitron"], "DEFAULT": 0, "LABEL": "Mask Type" },
-    { "NAME": "MaskScale",           "TYPE": "float", "MIN": 0.5,  "MAX": 3.0,  "DEFAULT": 1.0,   "LABEL": "Mask Scale" },
-    { "NAME": "ScanlineStr",         "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.35,  "LABEL": "Scanline Strength" },
-    { "NAME": "ScanlineCount",       "TYPE": "long",  "VALUES": [240,480,576,720], "LABELS": ["240 (arcade)","480 (NTSC)","576 (PAL)","720"], "DEFAULT": 480, "LABEL": "Scanlines" },
+    { "NAME": "MaskScale",           "TYPE": "float", "MIN": 0.5,  "MAX": 6.0,  "STEP": 0.05, "DEFAULT": 1.5,   "LABEL": "Mask Scale" },
+    { "NAME": "ScanlineStr",         "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.5,   "LABEL": "Scanline Strength" },
+    { "NAME": "ScanlineCount",       "TYPE": "long",  "VALUES": [240,480,576,720], "LABELS": ["240 (arcade)","480 (NTSC)","576 (PAL)","720"], "DEFAULT": 240, "LABEL": "Scanlines" },
     { "NAME": "ScanlineTint",        "TYPE": "color", "DEFAULT": [1.0, 1.0, 1.0, 1.0], "LABEL": "Scanline Tint" },
-    { "NAME": "BloomAmount",         "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.25,  "LABEL": "Bloom" },
-    { "NAME": "BloomThreshold",      "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.75,  "LABEL": "Bloom Threshold" },
-    { "NAME": "BloomRadius",         "TYPE": "float", "MIN": 0.0,  "MAX": 8.0,  "DEFAULT": 2.0,   "LABEL": "Bloom Radius (px)" },
-    { "NAME": "BleedStrength",       "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.3,   "LABEL": "Colour Bleed" },
-    { "NAME": "ChromaticAberration", "TYPE": "float", "MIN": 0.0,  "MAX": 8.0,  "DEFAULT": 0.0,   "LABEL": "Chromatic Aberration (px)" },
-    { "NAME": "BlurAmount",          "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "DEFAULT": 0.0,   "LABEL": "Defocus" },
-    { "NAME": "BlurRadius",          "TYPE": "float", "MIN": 0.0,  "MAX": 4.0,  "DEFAULT": 1.0,   "LABEL": "Defocus Radius (px)" },
-    { "NAME": "Exposure",            "TYPE": "float", "MIN": 0.5,  "MAX": 4.0,  "DEFAULT": 1.6,   "LABEL": "Exposure" }
+    { "NAME": "BloomAmount",         "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.35,  "LABEL": "Bloom" },
+    { "NAME": "BloomThreshold",      "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.6,   "LABEL": "Bloom Threshold" },
+    { "NAME": "BloomRadius",         "TYPE": "float", "MIN": 0.0,  "MAX": 40.0, "STEP": 0.5,  "DEFAULT": 12.0,  "LABEL": "Bloom Radius (px)" },
+    { "NAME": "BleedStrength",       "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.3,   "LABEL": "Colour Bleed" },
+    { "NAME": "ChromaticAberration", "TYPE": "float", "MIN": 0.0,  "MAX": 8.0,  "STEP": 0.1,  "DEFAULT": 0.0,   "LABEL": "Chromatic Aberration (px)" },
+    { "NAME": "BlurAmount",          "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.0,   "LABEL": "Defocus" },
+    { "NAME": "BlurRadius",          "TYPE": "float", "MIN": 0.0,  "MAX": 8.0,  "STEP": 0.1,  "DEFAULT": 2.0,   "LABEL": "Defocus Radius (px)" },
+    { "NAME": "Exposure",            "TYPE": "float", "MIN": 0.5,  "MAX": 4.0,  "STEP": 0.05, "DEFAULT": 1.6,   "LABEL": "Exposure" },
+    { "NAME": "MaskStr",             "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.75,  "LABEL": "Mask Strength" },
+    { "NAME": "TintAmt",             "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 1.0,   "LABEL": "Scanline Tint Amount" },
+    { "NAME": "BeamSwell",           "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 0.5,   "LABEL": "Highlight Beam Swell" },
+    { "NAME": "MixAmt",              "TYPE": "float", "MIN": 0.0,  "MAX": 1.0,  "STEP": 0.01, "DEFAULT": 1.0,   "LABEL": "Mix" }
   ]
 }*/
 
-// CRT emulation: tube curvature, phosphor mask, scanlines, phosphor bloom,
-// defocus, and two kinds of colour misregistration (horizontal gun
-// misconvergence and radial lens dispersion).
+// Everything between the video fetch and the output runs in linear light, because
+// each stage is either emitted light multiplied by a transmission factor or light
+// adding to light.
 //
-// Everything downstream of the video fetch runs in linear light, because every
-// one of these effects is a multiplication of emitted light by a transmission
-// factor, and phosphor bloom is light adding to light. The linearisation is
-// gamma 2.0 (square/sqrt) rather than the exact sRGB curve: there are up to 30
-// texture fetches per pixel to convert, the round trip is exact when the
-// controls are at zero, and the residual difference against true sRGB is far
-// below the mask and scanline modulation sitting on top of it.
-//
-// Scanlines are tied to a line count, not to the output resolution. A CRT has a
-// fixed number of lines however large the tube is, and the previous
-// one-cycle-per-two-output-pixels behaviour sat exactly at Nyquist, so it aliased
-// into a moire wash at every window size that was not the native one. They are
-// also band-limited: as the lines approach the pixel footprint they fade into a
-// flat dim rather than beating against the pixel grid. Same for the mask, which
-// fades out once its triad is finer than a pixel.
+// Scanlines follow a line count, not the output resolution: a tube has a fixed
+// number of lines however large it is. They and the mask are sums of cosines, each
+// attenuated by its own average over the pixel, so a pattern near the pixel pitch
+// settles to an even dim instead of beating against the grid.
 
 Texture2D videoTexture : register(t0);
 SamplerState videoSampler : register(s0);
@@ -59,17 +52,10 @@ struct PS_INPUT {
     float2 uv  : TEXCOORD0;
 };
 
-// Tube curvature. Edge-weighted rather than radial: the horizontal displacement
-// is driven by |y| and the vertical by |x|, so the picture stays flat along both
-// centre lines and bows only toward the corners. That is how a tube is actually
-// shaped, and it is the thing a k1*r^2 lens term gets wrong: a lens bulges the
-// middle of every edge as hard as the corners.
-//
-// The upstream form takes its curvature as a DIVISOR: larger means flatter and
-// zero is a division by zero, which is not a control to hand a user. The slider
-// here is the reciprocal of it (0 is dead flat, 1 is maximum bulge), so the
-// divisor is kCurveDiv/Curvature and the reciprocal cancels into a multiply that
-// is exactly zero at zero. kCurveDiv is therefore the divisor at full slider.
+// Tube curvature. Edge-weighted rather than radial: the horizontal displacement is
+// driven by |y| and the vertical by |x|, so the picture stays flat along both centre
+// lines and bows toward the corners, as a tube does. A k*r^2 lens term bulges the
+// middle of every edge as hard as the corners. kCurveDiv sets the bow at full slider.
 static const float kCurveDiv = 1.6;
 
 float2 crtCurve(float2 uv, float2 amount) {
@@ -79,22 +65,14 @@ float2 crtCurve(float2 uv, float2 amount) {
     return p * 0.5 + 0.5;
 }
 
-// Linear-light fetch, masked to the source image. A tap landing off the picture
-// must contribute nothing; clamp addressing instead smears the edge texel
-// outward along the whole border, which is very visible once curvature pushes
-// the corners past the frame. w is the footprint of the tube edge, measured once
-// on the continuous warped coordinate in main and passed in, so this stays free
-// of derivatives and can be called from inside branches and unrolled loops. It
-// is a smoothstep and not a step for the same reason the border below is: a hard
-// test here puts the one-pixel staircase straight back.
+// Linear-light fetch, masked to the source image: a tap landing off the picture
+// contributes nothing, where clamp addressing would smear the edge texel outward.
+// w is the footprint of the tube edge, measured once in main.
 float3 fetchLin(float2 uv, float w) {
-    // SampleLevel rather than Sample: these taps are loop-carried and sit under
-    // uniform branches. Every texture in this pipeline is MipLevels = 1, so the
-    // two return identical values.
     float3 c = videoTexture.SampleLevel(videoSampler, uv, 0).rgb;
     float2 d = abs(uv - 0.5) * 2.0;
     float  inside = 1.0 - smoothstep(1.0 - w, 1.0 + w, max(d.x, d.y));
-    return c * c * inside;
+    return spSrgbToLinear(c) * inside;
 }
 
 // One beam sample: the three guns do not land in the same place, so each channel
@@ -107,47 +85,46 @@ float3 fetchBeam(float2 uv, float2 rOff, float2 bOff, float w) {
                   fetchLin(uv + bOff, w).b);
 }
 
-// Three phosphor mask patterns. `m` is the mask-space coordinate (one triad per
-// 3 units horizontally, one row per 2 units vertically) and `w` is the width of
-// one screen pixel in those same units, measured on the continuous coordinate
-// before it is folded. Every edge is filtered over w, and the whole mask lerps
-// to white once w approaches the size of a phosphor, since at that point the
-// mask carries no information the display can show and only produces beating.
-float3 phosphorMask(float2 m, float w, int mtype) {
-    float px = fmod(m.x, 3.0);
-    float py = fmod(m.y, 2.0);
+// A cosine and its second harmonic, each attenuated over the footprint w (radians).
+// The harmonic squares the wave up into a stripe with a flat top.
+float3 stripeWave(float3 x, float w) {
+    float a1 = spBandLimitedCos(0.0, w);
+    float a2 = spBandLimitedCos(0.0, 2.0 * w);
+    return 0.5 + 0.58 * cos(x) * a1 + 0.12 * cos(2.0 * x) * a2;
+}
 
-    float3 mask;
+// Phosphor mask at m, in phosphor widths (one R/G/B triad per 3 units). w is one
+// output pixel in the same units. The mean of every pattern is 0.5 whatever w is,
+// so the picture keeps its brightness as the mask dissolves.
+float3 phosphorMask(float2 m, float2 w, int mtype) {
+    const float3 kPhase = float3(0.0, 1.0, 2.0) * SP_TAU / 3.0;
+    float  kx = SP_TAU / 3.0;
 
     if (mtype == 0) {
-        // Shadow mask: circular phosphor dots, one triad across.
-        float3 dx = float3(px - 0.5, px - 1.5, px - 2.5);
-        float  dy = py - 0.5;
-        float3 d2 = dx * dx + dy * dy;
-        // The threshold band is widened by the footprint, so a dot smaller than
-        // a pixel dissolves instead of flickering on and off between frames.
-        mask = 1.0 - smoothstep(0.18 - w, 0.38 + w, d2);
-    } else if (mtype == 1) {
-        // Slot mask: vertical stripes, offset on alternate rows.
-        float offset = (py > 1.0) ? 1.5 : 0.0;
-        float pxOff  = fmod(px + offset, 3.0);
-        float3 dist  = abs(float3(pxOff - 0.5, pxOff - 1.5, pxOff - 2.5));
-        // Wrap the distance so a stripe centred at 0.5 is still near px = 2.9.
-        dist = min(dist, 3.0 - dist);
-        float3 stripe = 1.0 - smoothstep(0.45 - w, 0.45 + w, dist);
-        mask = lerp(float3(0.3, 0.3, 0.3), stripe, 0.8) + 0.1;
-    } else {
-        // Trinitron aperture grille: vertical stripes, no horizontal breaks.
-        float3 dist = abs(float3(px - 0.5, px - 1.5, px - 2.5));
-        dist = min(dist, 3.0 - dist);
-        float3 stripe = 1.0 - smoothstep(0.42 - w, 0.42 + w, dist);
-        mask = lerp(float3(0.2, 0.2, 0.2), stripe, 0.85) + 0.08;
+        // Shadow mask: each colour is a triangular lattice of dots, the sum of three
+        // plane waves 60 degrees apart, and the three lattices interleave.
+        float  ky = kx * 0.57735;
+        float3 a  = kx * m.x - kPhase;
+        float  b  = ky * m.y;
+        float3 waves = cos(a + b) * spBandLimitedCos(0.0, kx * w.x + ky * w.y)
+                     + cos(a - b) * spBandLimitedCos(0.0, kx * w.x + ky * w.y);
+        // The third wave runs along y only, so it carries no colour phase.
+        waves += cos(2.0 * b) * spBandLimitedCos(0.0, 2.0 * ky * w.y);
+        return max(0.5 + waves * 0.36, 0.0);
     }
 
-    // w is in mask units; one phosphor is ~1 unit wide, so a footprint past ~1
-    // unit cannot resolve the triad at all.
-    float resolvable = saturate(1.25 - w);
-    return lerp(1.0, mask, resolvable);
+    float3 xs = kx * m.x - kPhase;
+    if (mtype == 1) {
+        // Slot mask: stripes broken by a bridge every six units, and alternate
+        // triads carry their bridges half a period apart. The offset is written as a
+        // product of waves so no column edge has a jump to alias.
+        float  bridge = cos(SP_TAU * m.y / 6.0) * spBandLimitedCos(0.0, SP_TAU * w.y / 6.0)
+                      * sin(SP_PI * m.x / 3.0) * spBandLimitedCos(0.0, SP_PI * w.x / 3.0);
+        return max(stripeWave(xs, kx * w.x) * (1.0 + 0.55 * bridge), 0.0);
+    }
+
+    // Trinitron aperture grille: unbroken vertical stripes.
+    return max(stripeWave(xs, kx * w.x), 0.0);
 }
 
 float4 main(PS_INPUT input) : SV_TARGET {
@@ -155,23 +132,21 @@ float4 main(PS_INPUT input) : SV_TARGET {
 
     float2 warpUV = crtCurve(uv, Curvature);
 
-    // Tube edge. The previous hard test produced a jagged one-pixel staircase all
-    // the way round the curved border, which is the first thing the eye lands on.
-    // edgeMax is continuous in the warped coordinate, so its derivative is a real
-    // footprint and it doubles as the filter width for every fetch below.
+    float2 texel = 1.0 / max(videoResolution, 1.0);
+
+    // Tube edge, filtered over its own footprint, which every fetch below reuses.
     float2 edgeDist = abs(warpUV - 0.5) * 2.0;
     float  edgeMax  = max(edgeDist.x, edgeDist.y);
     float  ew       = max(fwidth(edgeMax), 1e-5);
     float  border   = 1.0 - smoothstep(1.0 - ew, 1.0 + ew, edgeMax);
 
-    // Two independent misregistrations, summed into one pair of channel offsets.
-    // BleedStrength is horizontal beam misconvergence, a property of the gun
-    // assembly and so the same everywhere on the tube. ChromaticAberration is
-    // lens dispersion, which splits the channels along the radius from the screen
-    // centre; the 1e-4 is what keeps normalize() defined at the exact centre.
+    // BleedStrength is horizontal beam misconvergence, a property of the guns and so
+    // the same everywhere on the tube. ChromaticAberration splits the channels along
+    // the radius from the screen centre.
     float  bleedAmt = BleedStrength * 0.003;
-    float2 caDir    = normalize(uv * 2.0 - 1.0 + 1e-4);
-    float2 caOff    = caDir * (ChromaticAberration / resolution);
+    float2 fromMid  = (uv - 0.5) * videoResolution;
+    float2 caDir    = fromMid * rsqrt(max(dot(fromMid, fromMid), 1e-6));
+    float2 caOff    = caDir * ChromaticAberration * texel;
     float2 rOff     = float2(-bleedAmt, 0.0) + caOff;
     float2 bOff     = float2( bleedAmt, 0.0) - caOff;
 
@@ -181,7 +156,7 @@ float4 main(PS_INPUT input) : SV_TARGET {
     // cross in linear light. It runs before the bloom so a defocused tube blooms
     // from the softened image, which is the order the two happen in physically.
     if (BlurAmount > 1e-3) {
-        float2 blurStep = BlurRadius / resolution;
+        float2 blurStep = BlurRadius * texel;
         float3 blurSum = fetchBeam(warpUV + float2(blurStep.x, 0.0), rOff, bOff, ew)
                        + fetchBeam(warpUV - float2(blurStep.x, 0.0), rOff, bOff, ew)
                        + fetchBeam(warpUV + float2(0.0, blurStep.y), rOff, bOff, ew)
@@ -189,54 +164,45 @@ float4 main(PS_INPUT input) : SV_TARGET {
         col = lerp(col, blurSum * 0.25, BlurAmount);
     }
 
-    // Phosphor bloom: bright areas spill into their neighbours. Added, not
-    // blended: this is light leaving one phosphor and arriving at another, and
-    // the previous double application (a lerp toward a sum already scaled by the
-    // same slider) meant the control did nothing for its first third of travel.
+    // Phosphor bloom: light above the threshold leaves one phosphor and lands on its
+    // neighbours. A golden-angle disc rotated per pixel, so sixteen taps cover a wide
+    // radius as fine grain with no ring or box in it.
     if (BloomAmount > 1e-3) {
-        float2 bloomStep = BloomRadius / resolution;
+        float  spin = spIGN(input.pos.xy) * SP_TAU;
         float3 bloomCol = 0.0;
+        float  bloomW   = 0.0;
+        float  knee     = spSrgbToLinear(BloomThreshold.xxx).x;
         [unroll]
-        for (int bx = -2; bx <= 2; ++bx) {
-            for (int by = -1; by <= 1; ++by) {
-                bloomCol += fetchLin(warpUV + float2(bx, by) * bloomStep, ew);
-            }
+        for (int i = 0; i < 16; ++i) {
+            float  r = sqrt((float(i) + 0.5) / 16.0);
+            float  a = float(i) * 2.399963 + spin;
+            float  g = exp(-2.0 * r * r);
+            float3 c = fetchLin(warpUV + float2(cos(a), sin(a)) * r * BloomRadius * texel, ew);
+            float  l = spLuma(c);
+            bloomCol += c * (max(l - knee, 0.0) / max(l, 1e-4)) * g;
+            bloomW   += g;
         }
-        bloomCol /= 15.0;
-        // Threshold knee: nothing under BloomThreshold blooms at all and the
-        // response above it is linear up to white. The fixed smoothstep that used
-        // to sit here gave neither end of that to the user.
-        float bloomMask = saturate(max(0.0, spLuma(col) - BloomThreshold)
-                                   / max(1e-4, 1.0 - BloomThreshold));
-        col += bloomCol * bloomMask * BloomAmount * 1.5;
+        col += bloomCol / bloomW * BloomAmount * 2.0;
     }
 
-    // Scanlines, band-limited. spBandLimitedCos collapses to zero once the line
-    // pitch passes the pixel footprint, leaving a uniform dim rather than moire.
-    float scanPhase = warpUV.y * float(ScanlineCount) * SP_PI;
+    // Scanlines: one dark gap per line. A brighter beam is a wider one, so the gap
+    // closes in the highlights.
+    float scanPhase = warpUV.y * float(ScanlineCount) * SP_TAU;
     float scanW     = max(fwidth(scanPhase), 1e-5);
     float scan      = 0.5 - 0.5 * spBandLimitedCos(scanPhase, scanW);
-    col *= 1.0 - ScanlineStr * scan;
-    // Phosphor colour. lerp(1, tint, k) is exactly 1 for a white tint, so the
-    // default leaves the luminance-only dip above untouched; a warm or green tint
-    // colours the gaps between the lines the way a single-phosphor tube does.
-    // Alpha is the tint's own strength, per the colour-alpha convention: at 1 this is
-    // unchanged, at 0 the tint drops out and the luminance dip above stands alone.
-    col *= lerp(float3(1.0, 1.0, 1.0), ScanlineTint.rgb, scan * ScanlineStr * ScanlineTint.a);
+    float gap       = ScanlineStr * scan
+                    * (1.0 - BeamSwell * smoothstep(0.1, 0.9, sqrt(saturate(spLuma(col)))));
+    col *= 1.0 - gap;
+    // The tint colours the gaps between the lines, as a single-phosphor tube does.
+    col *= lerp(1.0.xxx, spSrgbToLinear(ScanlineTint.rgb), gap * ScanlineTint.a * TintAmt);
 
-    // Mask coordinate is continuous, so its derivative is exact even under the
-    // curvature warp. Fold to the triad only after measuring the footprint.
-    float2 maskUV = warpUV * resolution / max(MaskScale, 0.01);
-    float  maskW  = max(max(fwidth(maskUV.x), fwidth(maskUV.y)), 1e-4) * 0.5;
-    col *= phosphorMask(maskUV, maskW, MaskType);
+    float2 maskUV = warpUV * videoResolution / max(MaskScale, 0.01);
+    float2 maskW  = max(fwidth(maskUV), 1e-4);
+    col *= lerp(1.0.xxx, phosphorMask(maskUV, maskW, MaskType), MaskStr);
 
-    // Corner falloff. A fifth power of the larger of the two axis distances,
-    // quartered before it is raised and scaled by 300 after: flat to within a
-    // percent across the middle of the tube and then off a cliff in the last
-    // tenth, which is what distinguishes a tube's corner shadowing from a
-    // photographic vignette. Measured on the unwarped screen coordinate and
-    // applied here in linear light, before the tonemap, since it is a loss of
-    // emitted light and not a grade.
+    // Corner falloff: a fifth power of the larger axis distance is flat to within a
+    // percent across the middle of the tube and drops in the last tenth, which is
+    // what separates a tube's corner shadowing from a lens vignette.
     float2 vDist = abs(uv * 2.0 - 1.0) * 0.25;
     float  vOff  = max(vDist.x, vDist.y);
     float  vOff2 = vOff * vOff;
@@ -244,10 +210,12 @@ float4 main(PS_INPUT input) : SV_TARGET {
 
     col *= border * vig * Exposure;
 
-    // The mask and scanlines together take a large bite out of the average level,
-    // and Exposure puts it back, which drives the highlights well past white.
-    // Tonemapping is what turns that into phosphor glare instead of flat clipping.
-    col = sqrt(spTonemapACES(col));
+    // The mask and scanlines take a large bite out of the average level and Exposure
+    // puts it back, which drives the highlights past white for the tonemap to roll.
+    col = spTonemapACES(col);
+
+    float3 orig = spSrgbToLinear(videoTexture.SampleLevel(videoSampler, uv, 0).rgb);
+    col = spLinearToSrgb(lerp(orig, col, MixAmt));
 
     col = spDither(col, input.pos.xy, 1.0 / 255.0);
 
