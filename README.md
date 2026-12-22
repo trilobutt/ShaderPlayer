@@ -134,64 +134,76 @@ User-defined shortcuts for shader presets and workspace presets are set via righ
 
 | Shader | Effect |
 |---|---|
-| `acoustic_geology` | Deposits virtual sedimentary layers from audio; low frequencies produce thick warm strata, highs create fine detail |
-| `audio_bass_pulse` | Bass-reactive chromatic aberration with beat flash on video |
-| `audio_fluid_vortex` | Audio-driven incompressible fluid vortex rendered via curl noise |
-| `audio_spectrum` | Spectrum bar visualiser with beat flash |
-| `audio_waveform` | Spectrum waveform overlay on video |
-| `fourier_crystal_growth` | Audio-driven N-fold crystallographic growth patterns |
-| `frequency_chromesthesia` | Pitch-colour synesthesia — each FFT bin mapped to hue via Scriabin/Newton/Rimington tables |
-| `psychoacoustic_topography` | FFT spectrum rendered as a 3D terrain surface |
-| `radial_burst` | FFT bins mapped to polar coordinates with N-fold rotational symmetry |
-| `synaptic_fire_network` | Audio-driven synaptic fire network visualiser |
+| `acoustic_geology` | Rock face of folded beds laid down by the spectrum, with faults that slip on the beat |
+| `audio_bass_pulse` | Punch, bloom, and flash on the bass over footage; a lit loudspeaker with none |
+| `audio_fluid_vortex` | Vortices of ink stirred by the bands |
+| `audio_spectrum` | Spectrum bars on a log axis, with peak caps, a reflection, and a ladder mode |
+| `chladni_plate` | Sand gathering on the nodal lines of a vibrating metal plate, the spectrum choosing the modes |
+| `cochlea` | The spectrum laid along the coiled basilar membrane at the ear's own place map |
+| `fourier_crystal_growth` | A freezing polycrystal whose grains grow with the bands |
+| `piston_hall` | An endless hall of presses, one frequency band a bay, hammering on the beat |
+| `psychoacoustic_topography` | The spectrum as a ray-marched mountain, bass at the summit and treble in the foothills |
+| `radial_burst` | The spectrum as a rotationally symmetric mandala |
+| `synaptic_fire_network` | Neurons with forking dendrites and beaded axons, fired by the bands |
 
 ### Generative
 
 | Shader | Effect |
 |---|---|
-| `arthropod_cuticle` | Meinhardt-Gierer activator-inhibitor Turing instability — insect cuticle patterning |
-| `diffusion_limited_aggregation` | Procedural DLA fractal growth approximation |
-| `electromagnetic_field` | N point charges in a rotating ring — E-field and potential visualisation |
-| `game_of_life` | Conway Game of Life (B3/S23) with chromatic cell age |
-| `hele_shaw_fingering` | Hele-Shaw Saffman-Taylor viscous fingering (Laplacian growth) |
-| `hyperbolic_tiling` | Conformal Poincaré disc tiling of any valid {p, q} Schläfli symbol |
-| `julia_set` | Julia set fractal with animatable C parameter |
-| `mandelbulb` | Mandelbulb 3D fractal via ray-marched distance estimator |
-| `newton_fractal` | Newton fractal for polynomials of degree 2–7 |
-| `perlin_flow_field` | Perlin curl flow field LIC approximation |
-| `physarum_slime_mould` | Physarum polycephalum transport network procedural approximation |
-| `plasma` | Classic plasma animation |
-| `reaction_diffusion` | Turing instability via multi-scale Difference-of-Gaussians on Perlin noise |
-| `strange_attractor` | Chaotic ODE integration rendered as per-pixel density accumulator |
-| `voronoi_cells` | Animated Voronoi diagram with three render modes |
+| `accretion_disc` | Black hole and thin disc, with light paths integrated in the Schwarzschild metric |
+| `arthropod_cuticle` | Patterned cuticle on a jointed limb, a crab carapace, a veined wing, or an abdomen |
+| `biomechanical_vault` | Breathing corridor of rib, tendon, and conduit behind one coloured lamp |
+| `diffusion_limited_aggregation` | Branching aggregate growing from its seed |
+| `electromagnetic_field` | Field lines and potential of a rotating ring of point charges |
+| `game_of_life` | Conway's Game of Life (B3/S23), coloured by cell age |
+| `girih_strapwork` | Interlaced Islamic strapwork whose stars open and close |
+| `hele_shaw_fingering` | Viscous fingers splitting at the tip as one fluid pushes into another |
+| `hyperbolic_tiling` | Tiling of the Poincaré disc for any valid {p, q} Schläfli symbol |
+| `julia_set` | Julia set with an animated constant and relief lighting |
+| `mandelbulb` | Ray-marched Mandelbulb under one key light |
+| `megastructure_shaft` | Descent of a vast concrete shaft crossed by beams of hard light |
+| `newton_fractal` | Newton's method for polynomials of degree 2 to 7, lit as relief |
+| `perlin_flow_field` | Silk-like line convolution along a curl noise flow |
+| `petrographic_section` | Rock thin section between crossed polars, with computed interference colours |
+| `physarum_slime_mould` | Vein network of a slime mould with streaming pulses |
+| `plasma` | Warped liquid colour bands |
+| `radiolarian` | Glass skeleton of three concentric porous shells in darkfield light |
+| `reaction_diffusion` | Turing patterns that pass between stripes, spots, and holes |
+| `strange_attractor` | Trajectories of four chaotic systems drawn in rotating 3D |
+| `trilobite_eye` | Schizochroal eye of a phacopid trilobite, its calcite lenses lit from one side |
+| `voronoi_cells` | Animated Voronoi cells as domed glass tiles |
 
 ### Video Effects
 
 | Shader | Effect |
 |---|---|
-| `chromatic_aberration` | RGB channel offset simulating lens dispersion |
-| `colour_grading` | Lift/gamma/gain colour grading |
-| `crt_simulation` | CRT emulation: barrel distortion, phosphor mask, scanlines, bloom |
-| `datamosh_drift` | Datamosh block drift using Perlin noise as proxy motion vectors |
-| `domain_warp` | Recursive domain-warped noise distortion |
-| `false_colour` | Luminance-based false colour mapping |
-| `focus_peaking` | Sobel edge-detection overlay highlighting sharp regions |
-| `fourier_sculpting` | Frequency-domain sculpting — low-pass, high-pass, band-pass, directional, annular, notch |
-| `grayscale` | Luminance-based desaturation |
-| `holographic_diffraction` | Physically grounded aperture diffraction starburst on bright regions |
-| `kaleidoscope` | N-segment radial kaleidoscope mirror |
-| `non_euclidean_lens` | Spherical and hyperbolic spacetime lens distortion |
-| `oil_paint_filter` | Generalised Kuwahara structure-tensor oil-paint filter |
-| `pixel_sort` | Threshold-based pixel sort approximation |
-| `rgb_parade` | RGB parade scope overlay |
-| `safe_areas` | Broadcast safe area guides (action/title safe) |
-| `sharpen` | Convolution-based sharpening |
-| `slit_scan` | Slit-scan temporal splice approximation |
-| `thermal_false_colour` | Luminance-to-temperature false colour (inferno, ironbow, rainbow, greyscale palettes) |
-| `vectorscope` | Vectorscope display overlay |
-| `vignette` | Radial darkening |
-| `waveform` | Luma waveform monitor overlay |
-| `zebra` | Zebra-stripe overexposure indicator |
+| `chromatic_aberration` | Lens dispersion that grows from a movable centre |
+| `colour_grading` | Lift, gamma, and gain colour grading |
+| `compound_eye` | Footage as the facets of an apposition compound eye sample it |
+| `copperplate_engraving` | Footage engraved in lines that swell with tone and follow the form |
+| `crt_simulation` | CRT tube: curvature, phosphor mask, scanlines, bloom |
+| `datamosh_drift` | Macroblocks that drift, smear, and refresh like a damaged stream |
+| `domain_warp` | Footage bent through layered noise |
+| `false_colour` | Exposure bands in false colour, with an IRE key |
+| `focus_peaking` | Highlights edges that are in focus |
+| `fourier_sculpting` | Low-pass, high-pass, band-pass, directional, annular, and notch filters |
+| `gobo_relight` | Relights footage with two coloured lamps through blinds, fan blades, or a grid |
+| `grayscale` | Black and white with film-filter weightings |
+| `kaleidoscope` | N-segment mirror kaleidoscope |
+| `non_euclidean_lens` | Spherical, hyperbolic, and torus lenses |
+| `oil_paint_filter` | Anisotropic Kuwahara oil paint with lit bristle ridges |
+| `pixel_sort` | Sorts runs of pixels by brightness, hue, or saturation |
+| `raking_light_relief` | Footage carved in plaster, slate, or bronze under one low lamp |
+| `rgb_parade` | RGB parade scope |
+| `safe_areas` | Action-safe and title-safe guides |
+| `sharpen` | Sharpening with a halo limit and a mask view |
+| `slit_scan` | Slit-scan time slices |
+| `thermal_false_colour` | Brightness as thermal-camera palettes |
+| `tone_grade` | Exposure, lift, gain, gamma, S curve, and vibrance in one pass, for table-driven grades |
+| `vectorscope` | Vectorscope with 75% targets and a skin line |
+| `vignette` | Darkening from a movable centre |
+| `waveform` | Luma waveform monitor |
+| `zebra` | Zebra stripes on over- and under-exposure |
 
 ---
 
