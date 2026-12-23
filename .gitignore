@@ -21,6 +21,9 @@
 /profile.log
 /output.mp4
 
+# Shaders made for a client, which carry the client's logo. This repository is public.
+/client_shaders/
+
 # Python
 __pycache__/
 *.pyc

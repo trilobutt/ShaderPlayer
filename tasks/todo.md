@@ -22,20 +22,22 @@ base: 7cc9471b
 
 - **Three shaders** (user): `three_views`, `endless_forest`, `mirror_prism`.
 - **Greeting** (user): "Merry Christmas", lettering drawn in HLSL to match the mark.
-- **Home** (user): `client_shaders/abl_christmas/`, which the installer, the site, and the
-  deploy workflow do not read. ABL's logo stays out of the product.
+- **Home** (user): `client_shaders/abl_christmas/`, which is gitignored because the repository is
+  public. The files exist on this machine only and have no git history, so the review reads them
+  from disk, and `git clean -x` would delete them.
 - **Renders** go to `dist/abl_christmas/`, which is gitignored; accepted ones to `deliver/`.
 - **Loop:** `LoopLength` float parameter, default 12 s, 25 fps, 300 frames. Everything is a
   function of `frac(time / LoopLength)`, so the loop closes exactly.
 - **Motion blur and edges in one loop:** each sub-sample jitters both pixel position and time
-  across a 180-degree shutter. `EdgeSamples` sets the count.
+  across a 180-degree shutter. `EdgeSamples` sets the count and `SampleOffset` the first index, so
+  `render_loops.py` can average several light draws into one frame.
 - **GPU limit:** this machine has an integrated Radeon, and Windows resets the device when one
   draw passes about 2 s. A 3840x2160 frame at render quality stays under 1.2 s, startup excluded.
 - **Colour:** the mark keeps its own colours (cyan 2FC2EF to ink 0D2932, light from upper right).
 
 ## Steps
 
-1. **Kit and harness.** `abl_kit.hlsl`, a test card whose block between `// ABL KIT BEGIN` and
+1. **Kit and harness.** (done) `abl_kit.hlsl`, a test card whose block between `// ABL KIT BEGIN` and
    `// ABL KIT END` is pasted unchanged into each shader, since the runtime has no `#include`.
    Units: mark centred on the origin, height 2, y up.
    `float3 ablMark(float2 p)` (signed distance to A, B, L; A overlaps B overlaps L),
@@ -49,7 +51,7 @@ base: 7cc9471b
 4. **mirror_prism.** Inside the A as a chamber of mirrors, then out to the mark. phase-artist.
    Steps 2 to 4 share no files. Each check: validator, seam test, contact sheet, user's acceptance.
 5. **Renders.** Nine loops, H.264, checked by `check.py`, then an assembled round.
-6. **Docs.** `client_shaders/abl_christmas/README.md` and a pointer in `CLAUDE.md`.
+6. **Docs.** `client_shaders/abl_christmas/README.md`, ignored with the rest of the folder.
 
 ## Accepted
 
@@ -57,8 +59,7 @@ base: 7cc9471b
 
 ## Open
 
-- The GitHub repository is public, so pushing `client_shaders/` publishes ABL's mark as code. The
-  user decides before the push.
+(none)
 
 # ShaderPlayer: active plans
 
