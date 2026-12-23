@@ -21,7 +21,8 @@
 /profile.log
 /output.mp4
 
-# Shaders made for a client, which carry the client's logo. This repository is public.
+# Shaders made for a client, which carry the client's logo. This repository is public. They
+# have no git history, so `git clean -x` destroys the only working copy.
 /client_shaders/
 
 # Python
