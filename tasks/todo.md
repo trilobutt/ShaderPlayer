@@ -28,6 +28,8 @@ base: 7cc9471b
 - **Renders** go to `dist/abl_christmas/`, which is gitignored; accepted ones to `deliver/`.
 - **Loop:** `LoopLength` float parameter, default 12 s, 25 fps, 300 frames. Everything is a
   function of `frac(time / LoopLength)`, so the loop closes exactly.
+- **Ending** (user): every loop ends on the held ABL mark with the greeting, so a player that stops
+  at the end rests on it. The departure begins at frame 0.
 - **Motion blur and edges in one loop:** each sub-sample jitters both pixel position and time
   across a 180-degree shutter. `EdgeSamples` sets the count and `SampleOffset` the first index, so
   `render_loops.py` can average several light draws into one frame.
@@ -58,7 +60,9 @@ base: 7cc9471b
 
 ## Accepted
 
-(none yet)
+- `mirror_prism`, round 1, notes: "it is better for all of them to end the loop on the ABL logo with
+  the message. My main issue witht he interior is that it is a bit too flat, needs more dynamism in
+  its lighting"
 
 ## Open
 
