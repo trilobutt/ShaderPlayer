@@ -1,63 +1,45 @@
-# Build directories
-build/
-out/
-Release/
-Debug/
-RelWithDebInfo/
-MinSizeRel/
+# Build trees (CMakePresets.json: windows-msvc and windows-msvc-debug). config.json,
+# crash.log, layouts/, and shader_cache/ are written beside the executable, so they land here.
+/build/
+/build-debug/
 
-# CMake
-CMakeCache.txt
-CMakeFiles/
-cmake_install.cmake
-install_manifest.txt
-CTestTestFile.cmake
-_deps/
+# Installer output (tools/package.ps1)
+/dist/
 
-# Visual Studio
-.vs/
-*.user
-*.suo
-*.sln
-*.vcxproj
-*.vcxproj.filters
-
-# Binaries
+# Binaries. *.dll is what keeps the FFmpeg runtime in third_party/ffmpeg/bin/ out; its
+# headers and import libraries (*.lib) are tracked.
 *.exe
 *.dll
 *.pdb
 *.ilk
 *.obj
 
-# FFmpeg: commit headers (include/) and import libs (lib/), ignore runtime DLLs
-# Note: *.dll above already handles third_party/ffmpeg/bin/*.dll
+# Written to the working directory when the app runs from the project root: the user's own
+# shader folder (the shipped set is default_shaders/), the profiler's log, and the default
+# recording.
+/shaders/
+/profile.log
+/output.mp4
 
-# IDE
-# .vscode/settings.json is tracked: it pins CMake Tools to CMakePresets.json, without which
-# the extension configures build/ as Debug with no Qt hint. The negation needs the /*
-# form, since git does not descend into an excluded directory to find exceptions.
-.vscode/*
-!.vscode/settings.json
-.idea/
-
-# OS
-Thumbs.db
-.DS_Store
-
-# User config (if it contains local paths)
-config_local.json
-
-# Git worktrees
-.worktrees/
-
-# Python bytecode (tools/validate_shaders.py imported by external pipelines)
+# Python
 __pycache__/
 *.pyc
 
 # Site generator (site/build.py)
-site/.venv/
-site/dist/
+/site/.venv/
+/site/dist/
 
-# Packaging (tools/package.ps1)
-dist/
-build/package/
+# Editors
+# .vscode/settings.json is tracked: it pins CMake Tools to CMakePresets.json, without which
+# the extension configures build/ as Debug with no Qt hint. The negation needs the /*
+# form, since git does not descend into an excluded directory to find exceptions.
+.vs/
+.vscode/*
+!.vscode/settings.json
+
+# Claude Code, per machine
+/.claude/settings.local.json
+/.claude/worktrees/
+
+# OS
+Thumbs.db
