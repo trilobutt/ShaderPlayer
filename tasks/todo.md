@@ -52,6 +52,9 @@ base: 7cc9471b
    Steps 2 to 4 share no files. Each check: validator, seam test, contact sheet, user's acceptance.
 5. **Renders.** Nine loops, H.264, checked by `check.py`, then an assembled round.
 6. **Docs.** `client_shaders/abl_christmas/README.md`, ignored with the rest of the folder.
+7. **Copy to the ABL share** (user), once all three pieces are accepted and the renders are checked:
+   the whole of `client_shaders/abl_christmas/` and the nine delivered loops, into a new folder
+   beside the logo's. Check: every copied file's hash matches its source. Nothing there is overwritten.
 
 ## Accepted
 
