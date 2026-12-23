@@ -1,3 +1,65 @@
+# ABL Films Christmas loops
+
+**Request, in the user's words** (the path is shortened, since this repository is public): "a
+shader for ABL Films with their logo rebuilt in HLSL [logo.png on the ABL share] and using your full creative power to make
+it a spectacular, looping Christmas sendoff. Use all of my art, film, book, design, and
+aesthetic skills to guide your creativity, and propose me your ideas before building." Then:
+"I want it to be so spectacular that the end viewer will not know whether this is a 3D
+animation or a motion graphic, it has to be unique to something only a generative HLSL shader
+can pull off." Offered three ideas, the user chose: "Make all three separately."
+
+**Goal:** three separate looping shaders carrying the exact ABL mark and "Merry Christmas", and
+nine rendered loops (each at 3840x2160, 1080x1920, and 1080x1080).
+
+**done-when:** `python client_shaders/abl_christmas/check.py` exits 0 (all shaders validate; the
+kit block is byte-identical in each; the HLSL mark matches `logo.png`; frame at `LoopLength`
+equals frame at 0; each file under `dist/abl_christmas/deliver/` has the right size, rate, and
+frame count), and the user has accepted each piece.
+
+base: 7cc9471b
+
+## Decisions
+
+- **Three shaders** (user): `three_views`, `endless_forest`, `mirror_prism`.
+- **Greeting** (user): "Merry Christmas", lettering drawn in HLSL to match the mark.
+- **Home** (user): `client_shaders/abl_christmas/`, which the installer, the site, and the
+  deploy workflow do not read. ABL's logo stays out of the product.
+- **Renders** go to `dist/abl_christmas/`, which is gitignored; accepted ones to `deliver/`.
+- **Loop:** `LoopLength` float parameter, default 12 s, 25 fps, 300 frames. Everything is a
+  function of `frac(time / LoopLength)`, so the loop closes exactly.
+- **Motion blur and edges in one loop:** each sub-sample jitters both pixel position and time
+  across a 180-degree shutter. `EdgeSamples` sets the count.
+- **GPU limit:** this machine has an integrated Radeon, and Windows resets the device when one
+  draw passes about 2 s. A 3840x2160 frame at render quality stays under 1.2 s, startup excluded.
+- **Colour:** the mark keeps its own colours (cyan 2FC2EF to ink 0D2932, light from upper right).
+
+## Steps
+
+1. **Kit and harness.** `abl_kit.hlsl`, a test card whose block between `// ABL KIT BEGIN` and
+   `// ABL KIT END` is pasted unchanged into each shader, since the runtime has no `#include`.
+   Units: mark centred on the origin, height 2, y up.
+   `float3 ablMark(float2 p)` (signed distance to A, B, L; A overlaps B overlaps L),
+   `float3 ablMarkColour(float2 p, float3 d)` (linear, the 2024 gradient),
+   `float ablGreeting(float2 p)` (cap height 1, centred), `ABL_GREETING_HALF` (half width).
+   `check.py`, and `render_loops.py <shader> [--size WxH] [--draft]`.
+   Skills: hlsl, python. Check: `check.py` passes on the kit.
+2. **three_views.** One solid that is the mark, a snowflake, and a tree from three axes 120
+   degrees apart about one diagonal; every pixel on its own clock. phase-artist.
+3. **endless_forest.** Cut-paper forest of A's that contains itself for ever. phase-artist.
+4. **mirror_prism.** Inside the A as a chamber of mirrors, then out to the mark. phase-artist.
+   Steps 2 to 4 share no files. Each check: validator, seam test, contact sheet, user's acceptance.
+5. **Renders.** Nine loops, H.264, checked by `check.py`, then an assembled round.
+6. **Docs.** `client_shaders/abl_christmas/README.md` and a pointer in `CLAUDE.md`.
+
+## Accepted
+
+(none yet)
+
+## Open
+
+- The GitHub repository is public, so pushing `client_shaders/` publishes ABL's mark as code. The
+  user decides before the push.
+
 # ShaderPlayer: active plans
 
 - [ ] Build and upload a new installer, then update the shader count, version, and size in
